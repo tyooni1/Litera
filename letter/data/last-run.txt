@@ -27,29 +27,30 @@ kept the picture this week already has
 paper 한겨레 문화 24 of 30
 paper 한겨레 과학 24 of 30
 paper 경향신문 문화 36 of 50
-paper failed: 동아일보 도서 RemoteDisconnected('Remote end closed connection without response')
-paper failed: 동아일보 문화 RemoteDisconnected('Remote end closed connection without response')
-paper failed: 동아일보 과학 TimeoutError('The read operation timed out')
+paper 동아일보 도서 22 of 50
+paper 동아일보 문화 34 of 50
+paper 동아일보 과학 39 of 50
 paper 조선일보 문화 83 of 100
 paper 연합뉴스 문화 95 of 120
-paper 뉴시스 문화 54 of 67
+paper 뉴시스 문화 55 of 68
 paper 서울신문 문화 24 of 29
 paper 세계일보 문화 18 of 20
 paper 매일경제 문화 30 of 50
-paper failed: 한국경제 라이프 <HTTPError 403: 'Forbidden'>
+paper 한국경제 라이프 38 of 50
 paper 경향신문 과학 15 of 50
-paper 매일경제 IT·과학 44 of 50
-paper failed: 한국경제 IT <HTTPError 403: 'Forbidden'>
-headlines 447 from 8 papers | topics two or more wrote of: 10
-  line not used: 이창동 ‘가능한 사랑’ 미국 고담어워즈 2관왕…오스카  | words no one headline has: 미국 | 이창동 감독의 ‘가능한 사랑’이 미국 고담어워즈에서 각본상을 수상했습니다.
-   66  보도 28 지속 0 주제 23 독자 0 시의 15 | 4곳 | 이창동 · 가능한 · 사랑 · 고담어워즈 · 2관왕
-  line not used: 정세랑 소설가·금기숙 관장 등 ‘서울시 문화상’ 선정 | a headline as it stands | 소설가 정세랑 등에 서울시 문화상 수여하여 역량 발휘를 지원합니다.
-   57  보도 14 지속 5 주제 23 독자 0 시의 15 | 2곳 | 정세랑 · 소설 · 서울시 · 문화상
-  line not used: 배수아·안태운, 제72회 현대문학상 수상 | words no one headline has: 작가가 | 배수아, 안태운 작가가 현대문학상 수상했습니다.
-   56  보도 14 지속 10 주제 21 독자 0 시의 11 | 2곳 | 배수아 · 안태운 · 현대문학상
-  line not used: 아이들 상상력이 예술로…신세계百, 장 줄리앙 개인전 | a word or mark the letter does not use | 아이들 상상력이 예술로…장 줄리앙 개인전이 신세계백화점에서 열립니다.
-   52  보도 14 지속 0 주제 23 독자 0 시의 15 | 2곳 | 줄리앙 · 개인전
+paper 매일경제 IT·과학 43 of 50
+paper 한국경제 IT 39 of 50
+headlines 619 from 10 papers | topics two or more wrote of: 16
+  line not used: 서울시 문화상에 소설가 정세랑·예술감독 송승환 등 개인 | words no one headline has: 등과 | 소설가 정세랑, 금기숙 관장 등과 함께 서울시 문화상 수상하게 됩니다.
+   66  보도 21 지속 5 주제 25 독자 0 시의 15 | 3곳 | 서울시 · 문화상 · 소설 · 정세랑
+   66  보도 28 지속 0 주제 23 독자 0 시의 15 | 4곳 | 이창동 감독의 ‘가능한 사랑’이 미국 고담어워즈에서 각본상을 수상했습니다.
+  line not used: 20國 어린이책 작가 한자리에… 부산국제아동도서전 | words no one headline has: 개국 모입니다 | 부산국제아동도서전에서 20개국 어린이책 작가들이 한자리에 모입니다.
+   59  보도 14 지속 5 주제 21 독자 8 시의 11 | 2곳 | 부산국제아동도서전
+   56  보도 14 지속 10 주제 21 독자 0 시의 11 | 2곳 | 배수아, 안태운 작가가 제72회 현대문학상을 수상했습니다.
+  line not used: 국립오페라단, 라 스칼라 아카데미와 협약…청년예술가 밀 | words no one headline has: 극장 맺어 | 국립오페라단이 이탈리아 라 스칼라 극장 아카데미와 협약을 맺어 청년 예술가를 밀라노에 파견합니다.
+   53  보도 14 지속 0 주제 19 독자 7 시의 13 | 2곳 | 국립오페라단 · 스칼라 · 아카데미 · 협약
   line not used: ‘암살자(들)’ 한국영화제작가협회 작품상…유해진은 남우 | words no one headline has: 감독상을 | 영화 ‘암살자(들)’가 한국영화제작가협회 작품상과 감독상을 수상했습니다.
    52  보도 14 지속 0 주제 25 독자 0 시의 13 | 2곳 | 암살자 · 작품상
-   47  보도 14 지속 0 주제 18 독자 0 시의 15 | 2곳 | 무 모양 점토로 천장을 쌓은 문경 가마가 국가민속문화유산으로 지정됩니다.
-papers news 6, book True, news 6 (by the model 6), more 4, dates 4, figure True, picture True, pieces 2
+  line not used: 무 모양 점토로 천장 쌓은 문경 가마, 국가민속문화유산 | words no one headline has: 쌓아 만든 | 무 모양 점토로 천장을 쌓아 만든 문경 가마가 국가민속문화유산으로 지정됩니다.
+   47  보도 14 지속 0 주제 18 독자 0 시의 15 | 2곳 | 천장 · 문경 · 가마 · 된다
+papers news 7, book True, news 6 (by the model 6), more 4, dates 4, figure True, picture True, pieces 2
