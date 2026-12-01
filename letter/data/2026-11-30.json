@@ -1,7 +1,7 @@
 {
  "d": "2026-11-30",
  "title": "11월 다섯째 주 뉴스레터",
- "hello": "그림 1점, 뉴스 7건, 공공 소식 10건, 일정 5건, 책 1권, 리테라 글 2편.",
+ "hello": "그림 1점, 뉴스 7건, 공공 소식 10건, 일정 3건, 책 1권, 리테라 글 2편.",
  "art": {
   "title": "A View of Vianen with a Herdsman and Cattle by a River",
   "artist": "Aelbert Cuyp",
@@ -14,37 +14,69 @@
   {
    "line": "이창동 감독의 ‘가능한 사랑’이 미국 고담어워즈에서 각본상을 수상했습니다.",
    "ai": true,
-   "n": 4,
-   "d": "2026-12-01",
+   "n": 6,
+   "d": "2026-12-02",
    "links": [
-    {
-     "p": "매일경제",
-     "u": "https://www.mk.co.kr/news/culture/12222407"
-    },
-    {
-     "p": "세계일보",
-     "u": "https://www.segye.com/newsView/20261201507518"
-    },
-    {
-     "p": "연합뉴스",
-     "u": "https://www.yna.co.kr/view/AKR20261201061100005"
-    },
     {
      "p": "한겨레",
      "u": "https://www.hani.co.kr/arti/culture/culture_general/1289894.html"
+    },
+    {
+     "p": "경향신문",
+     "u": "https://www.khan.co.kr/article/202612011542001/"
+    },
+    {
+     "p": "동아일보",
+     "u": "https://www.donga.com/news/Culture/article/all/20261201/135122199/1"
+    },
+    {
+     "p": "매일경제",
+     "u": "https://www.mk.co.kr/news/culture/12222407"
+    }
+   ],
+   "sc": {
+    "interest": 35,
+    "lasting": 5,
+    "topic": 23,
+    "reader": 0,
+    "timing": 15,
+    "total": 78
+   }
+  },
+  {
+   "line": "프로젝트 · 헤일메리 · 예스24 · 베스트셀러 · 1위",
+   "ai": false,
+   "n": 4,
+   "d": "2026-12-02",
+   "links": [
+    {
+     "p": "한겨레",
+     "u": "https://www.hani.co.kr/arti/culture/book/1289991.html"
+    },
+    {
+     "p": "경향신문",
+     "u": "https://www.khan.co.kr/article/202612011345001/"
+    },
+    {
+     "p": "뉴시스",
+     "u": "https://www.newsis.com/view/NISX20261201_0003890879"
+    },
+    {
+     "p": "연합뉴스",
+     "u": "https://www.yna.co.kr/view/AKR20261201100100005"
     }
    ],
    "sc": {
     "interest": 28,
-    "lasting": 0,
-    "topic": 23,
+    "lasting": 5,
+    "topic": 21,
     "reader": 0,
     "timing": 15,
-    "total": 66
+    "total": 69
    }
   },
   {
-   "line": "부산국제아동도서전에서 20개국 어린이책 작가들이 한자리에 모입니다.",
+   "line": "부산국제아동도서전에서 20개국 174개 출판사가 참여합니다.",
    "ai": true,
    "n": 2,
    "d": "2026-11-29",
@@ -63,8 +95,8 @@
     "lasting": 5,
     "topic": 21,
     "reader": 8,
-    "timing": 11,
-    "total": 59
+    "timing": 9,
+    "total": 57
    }
   },
   {
@@ -79,7 +111,7 @@
     },
     {
      "p": "경향신문",
-     "u": "https://www.khan.co.kr/article/202611301425001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=culture_news"
+     "u": "https://www.khan.co.kr/article/202611301425001/"
     }
    ],
    "sc": {
@@ -87,36 +119,8 @@
     "lasting": 5,
     "topic": 23,
     "reader": 0,
-    "timing": 15,
-    "total": 57
-   }
-  },
-  {
-   "line": "프로젝트 · 헤일메리 · 베스트셀러 · 1위 · 올해",
-   "ai": false,
-   "n": 3,
-   "d": "2026-12-01",
-   "links": [
-    {
-     "p": "경향신문",
-     "u": "https://www.khan.co.kr/article/202612011345001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=culture_news"
-    },
-    {
-     "p": "뉴시스",
-     "u": "https://www.newsis.com/view/NISX20261201_0003890879"
-    },
-    {
-     "p": "연합뉴스",
-     "u": "https://www.yna.co.kr/view/AKR20261201100100005"
-    }
-   ],
-   "sc": {
-    "interest": 21,
-    "lasting": 0,
-    "topic": 21,
-    "reader": 0,
-    "timing": 15,
-    "total": 57
+    "timing": 13,
+    "total": 55
    }
   },
   {
@@ -127,7 +131,7 @@
    "links": [
     {
      "p": "경향신문",
-     "u": "https://www.khan.co.kr/article/202611292009005/?utm_source=khan_rss&utm_medium=rss&utm_campaign=culture_news"
+     "u": "https://www.khan.co.kr/article/202611292009005/"
     },
     {
      "p": "조선일보",
@@ -139,54 +143,54 @@
     "lasting": 10,
     "topic": 21,
     "reader": 0,
-    "timing": 11,
-    "total": 56
+    "timing": 9,
+    "total": 54
    }
   },
   {
-   "line": "국립오페라단 · 스칼라 · 아카데미 · 협약",
+   "line": "올해 · 여성영화인상 · 가능한 · 사랑 · 전도연",
    "ai": false,
    "n": 2,
-   "d": "2026-11-30",
+   "d": "2026-12-02",
    "links": [
     {
-     "p": "뉴시스",
-     "u": "https://www.newsis.com/view/NISX20261130_0003889244"
+     "p": "한겨레",
+     "u": "https://www.hani.co.kr/arti/culture/culture_general/1290012.html"
     },
     {
-     "p": "한국경제",
-     "u": "https://www.hankyung.com/article/202611308490i"
+     "p": "연합뉴스",
+     "u": "https://www.yna.co.kr/view/AKR20261201116300005"
     }
    ],
    "sc": {
     "interest": 14,
-    "lasting": 0,
+    "lasting": 5,
     "topic": 19,
-    "reader": 7,
-    "timing": 13,
+    "reader": 0,
+    "timing": 15,
     "total": 53
    }
   },
   {
-   "line": "암살자 · 작품상",
-   "ai": false,
+   "line": "문화유산 연구 분야 세계 최대 학술대회는 2030년 서울에서 열립니다.",
+   "ai": true,
    "n": 2,
-   "d": "2026-11-30",
+   "d": "2026-12-01",
    "links": [
     {
      "p": "경향신문",
-     "u": "https://www.khan.co.kr/article/202611301059001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=culture_news"
+     "u": "https://www.khan.co.kr/article/202612011609001/"
     },
     {
-     "p": "서울신문",
-     "u": "https://www.seoul.co.kr/news/newsView.php?id=20261130500128"
+     "p": "연합뉴스",
+     "u": "https://www.yna.co.kr/view/AKR20261130106500371"
     }
    ],
    "sc": {
     "interest": 14,
     "lasting": 0,
-    "topic": 25,
-    "reader": 0,
+    "topic": 20,
+    "reader": 5,
     "timing": 13,
     "total": 52
    }
@@ -211,35 +215,17 @@
    "sc": {
     "topic": 18,
     "reader": 0,
-    "timing": 19,
+    "timing": 17,
     "scale": 0,
     "interest": 18,
     "detail": 8,
-    "total": 63
+    "total": 61
    },
    "when": "12. 2.–6."
   },
   {
-   "t": "인공지능 시대, 단순한 지식 전달을 넘어 혁신으로··· 미래 과학자를 길러내는 과학교사 30명 선정",
-   "s": "과기정통부가 생성형 인공지능·데이터 기반 탐구 수업 등 미래형 과학 수업 모델을 연구·적용하고 현장에 확산하는 과학교사 30명을 선정합니다.",
-   "ai": true,
-   "src": "과학기술정보통신부",
-   "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188028",
-   "d": "2026-12-01",
-   "sc": {
-    "topic": 10,
-    "reader": 7,
-    "timing": 20,
-    "scale": 3,
-    "interest": 8,
-    "detail": 10,
-    "total": 58
-   },
-   "when": "12. 1."
-  },
-  {
    "t": "도서관정책 현안과 발전 방향 논의에 중앙과 지방이 머리 맞댄다",
-   "s": "문체부와 위원회는 11월 27일 용산에서 전국 16개 광역도서관위원회를 대상으로 2026년 지역협력 정책간담회를 개최합니다.",
+   "s": "문화체육관광부와 국가도서관위원회는 11월 27일 용산에서 전국 광역도서관위원회를 대상으로 2026년 지역협력 정책간담회를 개최합니다.",
    "ai": true,
    "src": "문화체육관광부",
    "url": "https://www.mcst.go.kr/web/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22872",
@@ -247,34 +233,16 @@
    "sc": {
     "topic": 25,
     "reader": 3,
-    "timing": 3,
+    "timing": 1,
     "scale": 0,
     "interest": 16,
     "detail": 10,
-    "total": 57
+    "total": 55
    }
   },
   {
-   "t": "지역관광 이끈 관광두레 주민과 청년, 올 한 해 성과 나눈다",
-   "s": "문화체육관광부와 한국관광공사는 12월 1일 서울 드래곤시티에서 ‘2026 관광두레 전국대회-이음두레’를 개최하여, 관광두레 주민사업체와 청년플러스 사업 참여자 250여 명이 한 해의 성과를 공유합니다.",
-   "ai": true,
-   "src": "문화체육관광부",
-   "url": "https://www.mcst.go.kr/web/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22877",
-   "d": "2026-12-01",
-   "sc": {
-    "topic": 6,
-    "reader": 7,
-    "timing": 20,
-    "scale": 0,
-    "interest": 11,
-    "detail": 10,
-    "total": 54
-   },
-   "when": "12. 1."
-  },
-  {
    "t": "국립과천과학관 이동형 과학 체험 전시물, 페루 학교로 간다",
-   "s": "국립과천과학관의 이동형 체험과학 전시물 ‘싸이팝’을 활용하여 페루 리마의 조셉 앤드 메리 하이스쿨과 과학교육 협력을 진행합니다.",
+   "s": "국립과천과학관의 이동형 체험과학 전시물 ‘싸이팝’을 활용하여 페루 리마의 조셉 앤드 메리 하이스쿨과 온라인으로 업무협약(MOU)을 체결하고 과학교육 협력을 추진합니다.",
    "ai": true,
    "src": "과학기술정보통신부",
    "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188014",
@@ -282,16 +250,16 @@
    "sc": {
     "topic": 22,
     "reader": 15,
-    "timing": 1,
+    "timing": 0,
     "scale": 0,
     "interest": 8,
     "detail": 6,
-    "total": 52
+    "total": 51
    }
   },
   {
    "t": "2027년 열두 달, 민화 속 호랑이가 떠난 한국 여행으로 채운다",
-   "s": "문화체육관광부는 2027년 해외홍보 달력 ‘호랑이의 여행’ 1만 7천 부를 11월 30일(월)부터 재외한국문화원과 대사관 등에 배포합니다.",
+   "s": "문화체육관광부는 2027년 해외홍보 달력 ‘호랑이의 여행’ 1만 7천 부를 11월 30일부터 재외한국문화원과 대사관 등에 배포합니다.",
    "ai": true,
    "src": "문화체육관광부",
    "url": "https://www.mcst.go.kr/web/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22876",
@@ -299,17 +267,34 @@
    "sc": {
     "topic": 16,
     "reader": 0,
-    "timing": 7,
+    "timing": 5,
     "scale": 0,
     "interest": 20,
     "detail": 8,
-    "total": 51
+    "total": 49
    }
-  }
- ],
- "more": [
+  },
+  {
+   "t": "인공지능 시대, 단순한 지식 전달을 넘어 혁신으로··· 미래 과학자를 길러내는 과학교사 30명 선정",
+   "s": "과기정통부가 12월 1일 국립과천과학관에서 미래 과학자를 길러내는 과학교사 30명을 선정하여 시상하고, 과학문화 확산에 기여한 공로를 인정합니다.",
+   "ai": true,
+   "src": "과학기술정보통신부",
+   "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188028",
+   "d": "2026-12-01",
+   "sc": {
+    "topic": 10,
+    "reader": 7,
+    "timing": 7,
+    "scale": 3,
+    "interest": 8,
+    "detail": 10,
+    "total": 45
+   }
+  },
   {
    "t": "‘찾아가는 밀라노 도서전’ 온라인 화상상담회로 유럽 출판시장 겨냥",
+   "s": "문화체육관광부와 한국출판문화산업진흥원은 11월 25일부터 27일까지 스페이스쉐어 중부센터에서 ‘찾아가는 밀라노 도서전’의 온라인 화상상담회를 개최합니다.",
+   "ai": true,
    "src": "문화체육관광부",
    "url": "https://www.mcst.go.kr/web/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22869",
    "d": "2026-11-25",
@@ -322,6 +307,23 @@
     "detail": 10,
     "total": 43
    }
+  }
+ ],
+ "more": [
+  {
+   "t": "지역관광 이끈 관광두레 주민과 청년, 올 한 해 성과 나눈다",
+   "src": "문화체육관광부",
+   "url": "https://www.mcst.go.kr/web/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22877",
+   "d": "2026-12-01",
+   "sc": {
+    "topic": 6,
+    "reader": 7,
+    "timing": 7,
+    "scale": 0,
+    "interest": 11,
+    "detail": 10,
+    "total": 41
+   }
   },
   {
    "t": "공공기관 39곳, 내년 자체 연구개발에 1조 8,899억 원 투자 권고",
@@ -331,11 +333,11 @@
    "sc": {
     "topic": 10,
     "reader": 0,
-    "timing": 12,
+    "timing": 11,
     "scale": 3,
     "interest": 8,
     "detail": 6,
-    "total": 39
+    "total": 38
    }
   },
   {
@@ -346,44 +348,30 @@
    "sc": {
     "topic": 16,
     "reader": 3,
+    "timing": 3,
+    "scale": 0,
+    "interest": 8,
+    "detail": 0,
+    "total": 30
+   }
+  },
+  {
+   "t": "인공지능 시대, 우리 사회가 마주한 쟁점을 논하는｢인공지능 사회정책포럼｣ 공개 발표회 개최",
+   "src": "과학기술정보통신부",
+   "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188012",
+   "d": "2026-11-26",
+   "sc": {
+    "topic": 10,
+    "reader": 5,
     "timing": 4,
     "scale": 0,
     "interest": 8,
     "detail": 0,
-    "total": 31
-   }
-  },
-  {
-   "t": "우리나라 `25년 연구개발 투자(정부+민간) 총 139조 원",
-   "src": "과학기술정보통신부",
-   "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188021",
-   "d": "2026-11-27",
-   "sc": {
-    "topic": 10,
-    "reader": 0,
-    "timing": 7,
-    "scale": 3,
-    "interest": 8,
-    "detail": 0,
-    "total": 28
+    "total": 27
    }
   }
  ],
  "dates": [
-  {
-   "when": "12. 1.",
-   "a": "2026-12-01",
-   "t": "지역관광 이끈 관광두레 주민과 청년, 올 한 해 성과 나눈다",
-   "src": "문화체육관광부",
-   "url": "https://www.mcst.go.kr/web/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22877"
-  },
-  {
-   "when": "12. 1.",
-   "a": "2026-12-01",
-   "t": "인공지능 시대, 단순한 지식 전달을 넘어 혁신으로··· 미래 과학자를 길러내는 과학교사 30명 선정",
-   "src": "과학기술정보통신부",
-   "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188028"
-  },
   {
    "when": "12. 1.–2. 28.",
    "a": "2026-12-01",
@@ -407,10 +395,10 @@
   }
  ],
  "num": {
-  "n": "139조 원",
-  "t": "우리나라 `25년 연구개발 투자(정부+민간) 총 139조 원",
+  "n": "8,899억 원",
+  "t": "공공기관 39곳, 내년 자체 연구개발에 1조 8,899억 원 투자 권고",
   "src": "과학기술정보통신부",
-  "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188021"
+  "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188026"
  },
  "picks": [
   {
@@ -434,8 +422,8 @@
   "an": "제2막 세상",
   "p": "/Litera/img/p/ccf214a13b.webp"
  },
- "fine": "뉴스는 한 주 동안 신문·통신 10곳의 문화·과학 면에서 두 곳 이상이 함께 다룬 일 12건 가운데, 다룬 곳의 수·이어진 날수·주제·독자·시의로 100점 만점의 점수를 매겨 골랐습니다. 기사 내용은 싣지 않고, 각 신문의 기사로 가는 링크만 둡니다. 뉴스 항목의 한 줄은 공개 AI 모델(gemma3:4b)이 기사 제목들에 함께 나온 낱말로 썼습니다. 공공 소식은 과학기술정보통신부, 문화체육관광부, 서울특별시의 보도자료와 공지에서 골랐습니다(공공누리 0유형·1유형, 출처 표시). 공공 소식은 한 주 동안 나온 41건에 주제·독자·시의·규모·관심도·구체성 여섯 기준으로 100점 만점의 점수를 매겨 높은 순으로 실었습니다. 공공 소식의 요약 6건은 공개 AI 모델(gemma3:4b)이 보도자료 첫머리를 바탕으로 썼습니다. 정확한 내용은 원문에서 확인해 주십시오. 그림은 미술관이 공개 이용을 허락한(CC0) 소장품입니다.",
- "made": "2026-12-01T15:17:29+09:00",
+ "fine": "뉴스는 한 주 동안 신문·통신 10곳의 문화·과학 면에서 두 곳 이상이 함께 다룬 일 16건 가운데, 다룬 곳의 수·이어진 날수·주제·독자·시의로 100점 만점의 점수를 매겨 골랐습니다. 기사 내용은 싣지 않고, 각 신문의 기사로 가는 링크만 둡니다. 뉴스 항목의 한 줄은 공개 AI 모델(gemma3:4b)이 기사 제목들에 함께 나온 낱말로 썼습니다. 공공 소식은 과학기술정보통신부, 문화체육관광부, 서울특별시의 보도자료와 공지에서 골랐습니다(공공누리 0유형·1유형, 출처 표시). 공공 소식은 한 주 동안 나온 42건에 주제·독자·시의·규모·관심도·구체성 여섯 기준으로 100점 만점의 점수를 매겨 높은 순으로 실었습니다. 공공 소식의 요약 6건은 공개 AI 모델(gemma3:4b)이 보도자료 첫머리를 바탕으로 썼습니다. 정확한 내용은 원문에서 확인해 주십시오. 그림은 미술관이 공개 이용을 허락한(CC0) 소장품입니다.",
+ "made": "2026-12-02T01:16:41+09:00",
  "model": "gemma3:4b",
- "pool": 41
+ "pool": 42
 }
