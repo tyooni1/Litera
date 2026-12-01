@@ -1,0 +1,67 @@
+# LITERA 뉴스레터: 일요일 아침(한국 시각 07:00)에 letter/make.py로 그 주의 뉴스레터를 만들어 letter/data/에 쓰고 사이트에 올린 뒤,
+# 일요일에 받기로 한 주소로 보낸다. 월요일 아침에는 같은 뉴스레터를 월요일에 받기로 한 주소로 보낸다.
+# 만드는 데는 열쇠나 계정이 필요 없다(요약은 이 작업 안에서 공개 모델 Ollama로 쓴다). 메일은 저장소 Secrets에
+# MAIL_USER, MAIL_PASS, LETTER_BOT_PW가 있을 때만 나간다.
+# 손으로 돌리려면 GitHub의 Actions 탭 → letter → Run workflow.
+name: letter
+on:
+  schedule:
+    - cron: '0 22 * * 6'
+    - cron: '0 22 * * 0'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['letter/make.py', 'letter/sources.json', '.github/workflows/letter.yml']
+permissions:
+  contents: write
+concurrency:
+  group: letter
+  cancel-in-progress: false
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      LETTER_EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: is there a letter to make?
+        id: need
+        run: python3 letter/make.py --need && echo "make=1" >> "$GITHUB_OUTPUT" || echo "make=0" >> "$GITHUB_OUTPUT"
+      - name: an open model to write the summaries (free, runs here)
+        if: steps.need.outputs.make == '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && break; sleep 1; done
+          ollama pull gemma3:4b || ollama pull qwen2.5:3b || ollama pull llama3.2:3b || true
+      - name: make the letter
+        if: steps.need.outputs.make == '1'
+        run: python3 letter/make.py
+      - name: put it on the site
+        run: |
+          git config user.name "LITERA"
+          git config user.email "358287393+tyooni1@users.noreply.github.com"
+          git add letter/data
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -q -m "LITERA 뉴스레터 $(TZ=Asia/Seoul date +%F)"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
+          git push origin HEAD:gh-pages
+      - name: mail it (only on the two mornings, only when a mailbox is set)
+        if: github.event_name == 'schedule'
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_NAME: ${{ secrets.MAIL_NAME }}
+          LETTER_BOT_PW: ${{ secrets.LETTER_BOT_PW }}
+        run: |
+          sleep 90
+          python3 letter/send.py --day "$(TZ=Asia/Seoul date +%a | tr 'A-Z' 'a-z')"

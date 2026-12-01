@@ -1,0 +1,8 @@
+{
+  "note": "뉴스레터 소식의 출처. 정부·공공기관만 넣는다. kind: mcst(문화체육관광부: 목록의 조회수와 첨부 본문), msit(과학기술정보통신부: 첨부 본문), titles(제목과 링크만, 일정에 씀).",
+  "feeds": [
+    {"name": "문화체육관광부", "kind": "mcst", "feed": "https://www.mcst.go.kr/common/rss/press.jsp", "list": "https://www.mcst.go.kr/site/s_notice/press/pressList.jsp", "pages": 3},
+    {"name": "과학기술정보통신부", "kind": "msit", "feed": "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=94"},
+    {"name": "서울특별시", "kind": "titles", "feed": "https://news.seoul.go.kr/culture/feed"}
+  ]
+}

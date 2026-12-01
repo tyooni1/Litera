@@ -1,0 +1,1 @@
+(function(){try{var r=document.documentElement,t=localStorage.getItem('litera.theme');if(t==='dark'||t==='light')r.setAttribute('data-theme',t);if(localStorage.getItem('litera.auth'))r.setAttribute('data-auth','');var f=+localStorage.getItem('litera.fs');if(f>=15&&f<=24)r.style.setProperty('--fs',f+'px')}catch(e){}})();

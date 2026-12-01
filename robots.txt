@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /Litera/account/
+Disallow: /Litera/read/
+Disallow: /Litera/c/
+Disallow: /Litera/files/
+Disallow: /Litera/admin/
+Disallow: /Litera/saved/
+Disallow: /Litera/k/

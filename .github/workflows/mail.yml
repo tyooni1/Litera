@@ -1,0 +1,41 @@
+# LITERA 뉴스레터 메일: 30분마다 새로 신청한 주소에 확인 메일을 보내고, 수신을 거부한 주소를 지운다.
+# 저장소 Secrets에 MAIL_USER, MAIL_PASS, LETTER_BOT_PW가 없으면 아무 일도 하지 않는다.
+# 메일이 실제로 나갈 수 있는지를 letter/data/mail.json에 적어 사이트가 신청 칸을 보일지 정하게 한다.
+name: mail
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: letter
+  cancel-in-progress: false
+jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: confirmations
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_NAME: ${{ secrets.MAIL_NAME }}
+          LETTER_BOT_PW: ${{ secrets.LETTER_BOT_PW }}
+        run: python3 letter/send.py --confirm
+      - name: say on the site whether mail is on
+        run: |
+          git config user.name "LITERA"
+          git config user.email "358287393+tyooni1@users.noreply.github.com"
+          git add letter/data/mail.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "LITERA 뉴스레터 메일 상태"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
+          git push origin HEAD:gh-pages
