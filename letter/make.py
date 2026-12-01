@@ -480,6 +480,7 @@ def press_line(model, c):                   # -> (the letter's own line for the 
             elif any(n.replace(',', '') not in flat for n in re.findall(r'\d[\d,]*', s)): why = 'a figure the headlines do not have'
             elif strange: why = 'words no one headline has: ' + ' '.join(strange[:4])
             elif REL_DAY.search(s): why = 'a day counted from the article\'s own'
+            elif not re.search(r'[가-힣)’”\d][은는이가]\s', s): why = 'no subject'            # ('…등과 함께 …수상하게 됩니다': who?)
             elif any(len(grams(s) & grams(t)) / max(1, len(grams(t))) > 0.92 for _, t in heads): why = 'a headline as it stands'
             else: return (s if s.endswith('.') else s + '.'), True
         except Exception as e: why = 'the model failed: ' + repr(e)[:100]

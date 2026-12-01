@@ -51,7 +51,7 @@ jobs:
           git commit -q -m "LITERA 뉴스레터 $(TZ=Asia/Seoul date +%F)"
           git pull -q --rebase origin main
           git push origin HEAD:main
-          git push origin HEAD:gh-pages
+          git push origin HEAD:gh-pages || { sleep 20; git push origin HEAD:gh-pages; }          # (GitHub now and then fails a push on its side: once more)
       - name: mail it (only on the two mornings, only when a mailbox is set)
         if: github.event_name == 'schedule'
         env:
