@@ -449,6 +449,9 @@ PLAIN = re.compile(r'(?:모입|모였|모여|모인|맺어|맺었|맺습|쌓아|
 ROLEW = re.compile(r'(?:작가|감독|소설가|시인|화가|배우|영화|소설|전시|공연|책|미국|한국|일본|중국|영국|프랑스|독일|이탈리아)(?:[은는이가을를의와과도로]|에게|에서|으로)?$')      # plain words for who or what, whole
 HANJA = {'美': '미국', '韓': '한국', '日': '일본', '中': '중국', '英': '영국', '佛': '프랑스', '獨': '독일', '伊': '이탈리아', '北': '북한', '百': '백화점', '國': '국', '展': '전', '號': '호', '前': '전', '故': '고', '對': '대', '新': '신', '軍': '군', '與': '여', '野': '야'}
 def plainhead(t): return re.sub(r'[\s,]', '', ''.join(HANJA.get(c, c) for c in re.sub(r'(\d)國', r'\1개국', t)))
+ODD = re.compile(r'등과 함께|하게 됩니다|하게 되었습니다|것으로 보입니다|것으로 알려졌습니다|라고 합니다')
+NOT_SUBJ = {'소설가', '작가', '화가', '평론가', '예술가', '음악가', '전문가', '만화가', '건축가', '번역가', '사진가', '무용가', '안무가', '작곡가', '국가', '평가', '추가', '증가', '휴가', '여가', '물가', '대가', '누군가'}
+def has_subject(s): return any(w.strip('‘’“”()') not in NOT_SUBJ for w in re.findall(r'(\S*[가-힣)’”\d][은는이가])\s', s))     # a word with a subject's ending (not a word that just ends so)
 JOSA = re.compile(r'(?:으로|에서|에게|까지|부터|이라는|라는|이다|은|는|이|가|을|를|의|에|와|과|도|로|만)$')
 def press_words(c):                         # the words two papers or more put in their headlines, in the order of the first headline
     per = {}
@@ -480,7 +483,7 @@ def press_line(model, c):                   # -> (the letter's own line for the 
             elif any(n.replace(',', '') not in flat for n in re.findall(r'\d[\d,]*', s)): why = 'a figure the headlines do not have'
             elif strange: why = 'words no one headline has: ' + ' '.join(strange[:4])
             elif REL_DAY.search(s): why = 'a day counted from the article\'s own'
-            elif not re.search(r'[가-힣)’”\d][은는이가]\s', s): why = 'no subject'            # ('…등과 함께 …수상하게 됩니다': who?)
+            elif ODD.search(s) or not has_subject(s): why = 'no clear subject'      # ('…등과 함께 …수상하게 됩니다': who?)
             elif any(len(grams(s) & grams(t)) / max(1, len(grams(t))) > 0.92 for _, t in heads): why = 'a headline as it stands'
             else: return (s if s.endswith('.') else s + '.'), True
         except Exception as e: why = 'the model failed: ' + repr(e)[:100]
