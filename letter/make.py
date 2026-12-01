@@ -446,6 +446,9 @@ PRESS_SYS = ("너는 고등학생이 만드는 잡지 '리테라'의 뉴스레�
              "따옴표, 말줄임표, 물음표, 사람의 직함을 쓰지 않는다. 짧게, 문장 하나만 쓴다.")
 REL_DAY = re.compile(r'오늘|내일|모레|어제|그제|금일|익일|내달|다음 ?달|이달|이번 ?주|다음 ?주|지난 ?주|내주|올해|내년|작년|지난해')
 PLAIN = re.compile(r'(?:수상|선정|개최|개막|폐막|발표|공개|출간|출판|체결|참여|참가|진행|예정|결정|지정|확정|시작|마무리|올랐|올라|차지|뽑혔|받았|받습|열립|열렸|열리|나섰|나서|맡았|됩니|됐습|되었|했습|하였|합니|입니|있습|였습|이번|올해|내달|다음|함께|각각|모두|통해|위해|대한|대해|관련|가운데|그리고|또한|한편|등이|등을|등의|에서|으로|이며|이고|밝혔|전했|알려|따르|새로|처음|최초)')
+ROLEW = re.compile(r'(?:작가|감독|소설가|시인|화가|배우|영화|소설|전시|공연|책|미국|한국|일본|중국|영국|프랑스|독일|이탈리아)(?:[은는이가을를의와과도로]|에게|에서|으로)?$')      # plain words for who or what, whole
+HANJA = {'美': '미국', '韓': '한국', '日': '일본', '中': '중국', '英': '영국', '佛': '프랑스', '獨': '독일', '伊': '이탈리아', '北': '북한', '百': '백화점', '國': '국', '展': '전', '號': '호', '前': '전', '故': '고', '對': '대', '新': '신', '軍': '군', '與': '여', '野': '야'}
+def plainhead(t): return re.sub(r'[\s,]', '', ''.join(HANJA.get(c, c) for c in t))
 JOSA = re.compile(r'(?:으로|에서|에게|까지|부터|이라는|라는|이다|은|는|이|가|을|를|의|에|와|과|도|로|만)$')
 def press_words(c):                         # the words two papers or more put in their headlines, in the order of the first headline
     per = {}
@@ -468,9 +471,9 @@ def press_line(model, c):                   # -> (the letter's own line for the 
         try:
             got = ''; got = chat(model, PRESS_SYS, '\n'.join('- ' + t for _, t in heads[:4]), 200)
             s = re.sub(r'\s+', ' ', re.sub(r'(?s)<think>.*?</think>', '', got or '')).strip().strip('"“”\'‘’')
-            flat = re.sub(r'[\s,]', '', src)
-            ws = [w for w in re.findall(r'[가-힣]{2,}|[A-Za-z]{2,}', s) if not PLAIN.match(w)]
-            strange = min(([w for w in ws if w[:2] not in re.sub(r'[\s,]', '', t)] for _, t in heads), key=len)      # the words no single headline has (a line that mixes headlines is not used)
+            flat = plainhead(src)
+            ws = [w for w in re.findall(r'[가-힣]{2,}|[A-Za-z]{2,}', s) if not PLAIN.match(w) and not ROLEW.match(w)]
+            strange = min(([w for w in ws if w[:2] not in plainhead(t)] for _, t in heads), key=len)      # the words no single headline has (a line that mixes headlines is not used)
             if not (14 <= len(s) <= 80) or len(sents(s)) != 1: why = f'length {len(s)}'
             elif not re.search(r'니다\.?$', s): why = 'not a sentence'
             elif BANNED.search(s) or TITLED.search(s) or NEWS_OUT.search(s) or re.search(r'[?…"“”]|[A-Za-z]{14,}|[一-鿿]{3,}', s): why = 'a word or mark the letter does not use'
