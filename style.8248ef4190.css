@@ -7,8 +7,8 @@
    Headlines in a light serif cut to the letters they use; reading text in the reader's own sans; Latin and figures in
    Littera, the masthead's face. No cards, no shadows on boxes, few rules: pictures and type carry the page.
    Light or dark follows the device unless the reader turns it (the button in the bar; kept as 'litera.theme'). */
-@font-face{font-family:'Littera';src:url(/Litera/fonts/littera-display.ba575f42b8.woff) format('woff');font-display:swap}
-@font-face{font-family:'LitHead';src:url(/Litera/fonts/head-ko.332c6fb8ae.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Littera';src:url(/Litera/fonts/littera-display.face99d8f5.woff) format('woff');font-display:swap}
+@font-face{font-family:'LitHead';src:url(/Litera/fonts/head-ko.e1b77424ba.woff) format('woff');font-weight:400;font-display:swap}
 :root{
   --paper:#ffffff;--ink:#151715;--ink2:#3a3d39;--mute:#6c706b;--line:#e3e5e1;--line2:#c9cdc7;
   --board:#2c5b44;--board-deep:#1f4232;--deep:#13211a;--mint:#e7efe9;--mint2:#f3f7f4;--chalk:#f1d95c;--err:#a3361f;
