@@ -8,20 +8,51 @@ candidates 38 of 90 | model: gemma3:4b
   release 0&pSeq=22876: licence type 1, 62 paragraphs, 936 letters
   release 0&pSeq=22875: licence type 1, 98 paragraphs, 1588 letters
   release 0&pSeq=22869: licence type 1, 566 paragraphs, 1087 letters
-  release 0&pSeq=22870: licence type 0, 30 paragraphs, 909 letters
   release 0&pSeq=22877: licence type 1, 42 paragraphs, 1369 letters
+  release 0&pSeq=22870: licence type 0, 30 paragraphs, 909 letters
   release 0&pSeq=22871: licence type 1, 326 paragraphs, 428 letters
   release eqNo=3188005: licence type 1, 96 paragraphs, 1792 letters
   release eqNo=3188021: licence type 1, 174 paragraphs, 1885 letters
-   61  주제 18 독자 0 시의 19 규모 0 관심도 16 구체성 8 | 문화체육관광부 | ‘레디(Ready), 셋(Set), 스크롤(Scroll)!’ 웹툰 속 세상이 현
-   61  주제 25 독자 3 시의 3 규모 0 관심도 20 구체성 10 | 문화체육관광부 | 도서관정책 현안과 발전 방향 논의에 중앙과 지방이 머리 맞댄다
+   63  주제 18 독자 0 시의 19 규모 0 관심도 18 구체성 8 | 문화체육관광부 | ‘레디(Ready), 셋(Set), 스크롤(Scroll)!’ 웹툰 속 세상이 현
+   57  주제 25 독자 3 시의 3 규모 0 관심도 16 구체성 10 | 문화체육관광부 | 도서관정책 현안과 발전 방향 논의에 중앙과 지방이 머리 맞댄다
+   54  주제 6 독자 7 시의 20 규모 0 관심도 11 구체성 10 | 문화체육관광부 | 지역관광 이끈 관광두레 주민과 청년, 올 한 해 성과 나눈다
    52  주제 22 독자 15 시의 1 규모 0 관심도 8 구체성 6 | 과학기술정보통신부 | 국립과천과학관 이동형 과학 체험 전시물, 페루 학교로 간다
-   50  주제 6 독자 7 시의 20 규모 0 관심도 7 구체성 10 | 문화체육관광부 | 지역관광 이끈 관광두레 주민과 청년, 올 한 해 성과 나눈다
-   49  주제 16 독자 0 시의 7 규모 0 관심도 18 구체성 8 | 문화체육관광부 | 2027년 열두 달, 민화 속 호랑이가 떠난 한국 여행으로 채운다
-   45  주제 19 독자 3 시의 0 규모 4 관심도 9 구체성 10 | 문화체육관광부 | ‘찾아가는 밀라노 도서전’ 온라인 화상상담회로 유럽 출판시장 겨냥
+   51  주제 16 독자 0 시의 7 규모 0 관심도 20 구체성 8 | 문화체육관광부 | 2027년 열두 달, 민화 속 호랑이가 떠난 한국 여행으로 채운다
+   43  주제 19 독자 3 시의 0 규모 4 관심도 7 구체성 10 | 문화체육관광부 | ‘찾아가는 밀라노 도서전’ 온라인 화상상담회로 유럽 출판시장 겨냥
    37  주제 16 독자 3 시의 0 규모 0 관심도 8 구체성 10 | 과학기술정보통신부 | 2026 인공지능·소프트웨어 인재 축제 개최
    36  주제 10 독자 0 시의 7 규모 3 관심도 8 구체성 8 | 과학기술정보통신부 | 우리나라 `25년 연구개발 투자(정부+민간) 총 139조 원
    28  주제 10 독자 5 시의 5 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능 시대, 우리 사회가 마주한 쟁점을 논하는｢인공지능 사회정책포럼｣ 공개 
    28  주제 10 독자 5 시의 5 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | ‘인공지능의 모든 순간에 사이버보안, 대한민국 인공지능 보안 역량을 하나로’ 2
 kept the picture this week already has
-news 6 (by the model 6), more 4, dates 4, figure True, picture True, pieces 2
+paper 한겨레 문화 24 of 30
+paper 한겨레 과학 24 of 30
+paper 경향신문 문화 36 of 50
+paper 동아일보 도서 22 of 50
+paper 동아일보 문화 34 of 50
+paper 동아일보 과학 39 of 50
+paper 조선일보 문화 83 of 100
+paper 연합뉴스 문화 94 of 120
+paper 뉴시스 문화 52 of 65
+paper 서울신문 문화 24 of 29
+paper 세계일보 문화 18 of 20
+paper 매일경제 문화 30 of 50
+paper 한국경제 라이프 38 of 50
+paper 경향신문 과학 15 of 50
+paper 매일경제 IT·과학 44 of 50
+paper 한국경제 IT 42 of 50
+headlines 619 from 10 papers | topics two or more wrote of: 15
+  line not used: 서울시 문화상에 소설가 정세랑·예술감독 송승환 등 개인 | only 60% of its words are the headlines'
+   66  보도 21 지속 5 주제 25 독자 0 시의 15 | 3곳 | 서울시 · 문화상 · 소설 · 정세랑
+  line not used: 이창동 ‘가능한 사랑’ 미국 고담어워즈 2관왕…오스카  | only 52% of its words are the headlines'
+   66  보도 28 지속 0 주제 23 독자 0 시의 15 | 4곳 | 이창동 · 가능한 · 사랑 · 고담어워즈 · 2관왕
+  line not used: 20國 어린이책 작가 한자리에… 부산국제아동도서전 | only 64% of its words are the headlines'
+   59  보도 14 지속 5 주제 21 독자 8 시의 11 | 2곳 | 부산국제아동도서전
+  line not used: 배수아·안태운, 제72회 현대문학상 수상 | only 56% of its words are the headlines'
+   56  보도 14 지속 10 주제 21 독자 0 시의 11 | 2곳 | 배수아 · 안태운 · 현대문학상
+  line not used: 국립오페라단, 라 스칼라 아카데미와 협약…청년예술가 밀 | only 63% of its words are the headlines'
+   53  보도 14 지속 0 주제 19 독자 7 시의 13 | 2곳 | 국립오페라단 · 스칼라 · 아카데미 · 협약
+  line not used: 아이들 상상력이 예술로…신세계百, 장 줄리앙 개인전 | only 43% of its words are the headlines'
+   52  보도 14 지속 0 주제 23 독자 0 시의 15 | 2곳 | 줄리앙 · 개인전
+  line not used: ‘암살자(들)’ 한국영화제작가협회 작품상…유해진은 남우 | only 50% of its words are the headlines'
+   52  보도 14 지속 0 주제 25 독자 0 시의 13 | 2곳 | 암살자 · 작품상
+papers news 7, book True, news 6 (by the model 6), more 4, dates 4, figure True, picture True, pieces 2
