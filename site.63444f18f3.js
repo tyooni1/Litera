@@ -101,12 +101,13 @@ function FirebaseAPI(fb){
     async redeem(s,code){ await write(s,'passes/'+s.uid,{code:str(code)}); },
     async isAdmin(s){ try{ await call(FS+'admins/'+s.uid,{headers:auth(s)}); return true; }catch(e){ if(e.code==='NOT_FOUND'||e.code==='PERMISSION_DENIED') return false; throw e; } },
     async hasGrant(s){ try{ await call(FS+'grants/'+s.uid,{headers:auth(s)}); return true; }catch(e){ if(e.code==='NOT_FOUND'||e.code==='PERMISSION_DENIED') return false; throw e; } },
-    async forget(s){                                    // everything of the account: its comments and bookmarks first (they need the rest to be found)
-      await soft(async()=>{ for(const c of await query(s,eq('comments','uid',s.uid))) await del(s,'comments/'+c.id); });
-      await soft(()=>del(s,'marks/'+s.uid)); await soft(()=>del(s,'subs/'+s.uid));
-      await soft(async()=>{ for(const x of await query(s,eq('posts','uid',s.uid))) if(x.st!=='pub'&&x.st!=='gone') await del(s,'posts/'+x.id); });   // (pieces that are out stay: they carry no name)
-      await soft(()=>del(s,'roles/'+s.uid));
-      await del(s,'passes/'+s.uid); await del(s,'grants/'+s.uid); await del(s,'users/'+s.uid); },
+    async forget(s){                                    // everything of the account; the separate things at once, the account's own record last
+      await Promise.all([
+        soft(async()=>{ await Promise.all((await query(s,eq('comments','uid',s.uid))).map(c=>del(s,'comments/'+c.id))); }),
+        soft(async()=>{ await Promise.all((await query(s,eq('posts','uid',s.uid))).filter(x=>x.st!=='pub'&&x.st!=='gone').map(x=>del(s,'posts/'+x.id))); }),   // (pieces that are out stay: they carry no name)
+        soft(()=>del(s,'marks/'+s.uid)), soft(()=>del(s,'subs/'+s.uid))]);
+      await Promise.all([del(s,'passes/'+s.uid), del(s,'grants/'+s.uid), soft(()=>del(s,'roles/'+s.uid))]);      // (after the comments and pieces: finding those needs what these records allow)
+      await del(s,'users/'+s.uid); },
     // bookmarks (the account's own), comments under a piece, reports of a comment
     async marks(s){ try{ const j=await call(FS+'marks/'+s.uid,{headers:auth(s)}); const v=j.fields&&j.fields.ids&&j.fields.ids.arrayValue&&j.fields.ids.arrayValue.values; return (v||[]).map(x=>x.stringValue); }
                     catch(e){ if(e.code==='NOT_FOUND') return []; throw e; } },
@@ -661,7 +662,7 @@ function admin(){
     const tbl=el('tbody'), pbox=el('p',{class:'msg','aria-live':'polite'}), sum=el('p',{class:'small'});
     let users=[], grants=new Set(), roles={};
     function rows(){
-      const f=filter.value.trim().toLowerCase();
+      const f=filter.value.trim().toLowerCase(), cnt=k=>Object.values(roles).filter(x=>x===k).length; sum.textContent='회원 '+users.length+' · 집필원 '+cnt('writer')+' · 편집원 '+cnt('editor');
       tbl.replaceChildren(...users.filter(u=>!f||idOf(u.email).includes(f)).map(u=>{
         const on=grants.has(u.id);
         if(u.id===s.uid) return el('tr',{},el('td',{text:idOf(u.email)}),el('td',{text:u.at?new Date(u.at).toLocaleDateString('ko-KR'):''}),el('td',{text:'편집장(이 계정)'}),el('td',{text:'상시 열람'}),el('td',{}));
@@ -680,7 +681,6 @@ function admin(){
     async function loadUsers(){
       const t=await fresh(); const [u,g,ro]=await Promise.all([API.users(t),API.grants(t),API.roles?API.roles(t).catch(()=>[]):[]]);
       users=u.sort((a,b)=>(b.at||0)-(a.at||0)); grants=new Set(g.map(x=>x.id)); roles={}; for(const x of ro) roles[x.id]=x.r; rows();
-      const c=k=>Object.values(roles).filter(x=>x===k).length; sum.textContent='회원 '+users.length+' · 집필원 '+c('writer')+' · 편집원 '+c('editor');
     }
     filter.oninput=rows;
     root.replaceChildren(
