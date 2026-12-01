@@ -400,6 +400,9 @@ def clean_head(t):
     t = html.unescape(re.sub(r'\s+', ' ', t or '')).strip()
     for _ in range(3): t = HEAD_TAG.sub('', t).strip()
     return t
+def clean_url(u):                           # a link without the feed's own tracking words (utm_…)
+    u = re.sub(r'(?<=[?&])utm_[a-z_]+=[^&#]*&?', '', u)
+    return re.sub(r'[?&]+(?=#|$)', '', u)
 def tri(t): return {w[k:k + 3] for w in re.findall(r'[가-힣A-Za-z0-9]+', t) for k in range(len(w) - 2)}
 def near(a, b):                             # two headlines on the same thing: many shared letter pairs, and a shared run or two of three letters (a name)
     s = len(a['g'] & b['g']) / max(1, min(len(a['g']), len(b['g'])))
@@ -420,7 +423,7 @@ def press(today):                           # the week's headlines that may go i
             if when is None or not (0 <= (today - when).days <= 7) or i['url'] in seen or len(t) < 8: continue
             if NEWS_OUT.search(t) or BANNED.search(t) or TITLED.search(t): continue
             seen.add(i['url']); n += 1
-            items.append(dict(t=t, url=i['url'], when=when, paper=f['name'], sec=f.get('sec', ''), g=grams(t), r=tri(t)))
+            items.append(dict(t=t, url=clean_url(i['url']), when=when, paper=f['name'], sec=f.get('sec', ''), g=grams(t), r=tri(t)))
         if n: papers.add(f['name'])
         log('paper', f['name'], f.get('sec', ''), n, 'of', len(got))
     return items, len(papers)

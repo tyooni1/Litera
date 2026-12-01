@@ -409,12 +409,12 @@ function tools(){
 
 // ---------------------------------------------------------------- comments: under a piece once it is open (readers who were let in)
 const when=t=>{ const d=new Date(t); return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.'; };
-async function comments(){
-  const box=$('#cmts'); if(!box||!API||!API.comments||box.dataset.on) return;
+async function comments(cid,box_){                     // cid: the piece's name for comments (a shelf piece: 's-' + its name); by default this page's piece
+  const box=box_||$('#cmts'), A=cid||C.id; if(!box||!API||!API.comments||box.dataset.on) return;
   let s=null; try{ s=await fresh(); }catch(e){} if(!s) return;
-  let rows; try{ rows=await API.comments(s,C.id); }catch(e){ return; }     // the rules are not there yet, or this account may not read them: no section
+  let rows; try{ rows=await API.comments(s,A); }catch(e){ return; }     // the rules are not there yet, or this account may not read them: no section
   box.dataset.on=1; box.hidden=false;
-  let adm=false; try{ adm=await API.isAdmin(s); }catch(e){}
+  let adm=false; try{ adm=can.edit(await myRole()); }catch(e){}
   const list=el('div'), note=el('p',{class:'msg','aria-live':'polite'}), head=el('h2',{text:'댓글'});
   const ta=el('textarea',{maxlength:'600',placeholder:'댓글','aria-label':'댓글 쓰기'}), send=el('button',{class:'btn k',type:'submit',text:'등록'});
   const form=el('form',{},ta,el('div',{class:'row'},el('p',{class:'small',text:idOf(s.email)+' 아이디로 등록. 이름·연락처는 쓰지 마십시오.'}),send),note);
@@ -435,7 +435,7 @@ async function comments(){
     if(t.length>600){ msg(note,'600자 이내.','err'); return; }
     if(Date.now()-last<20000){ msg(note,'잠시 뒤 다시 등록하십시오.','err'); return; }
     busy(send,true,'등록 중…'); msg(note,'');
-    try{ const c=await API.addComment(await fresh(),C.id,t); rows.push(c); last=Date.now(); ta.value=''; draw(); }
+    try{ const c=await API.addComment(await fresh(),A,t); rows.push(c); last=Date.now(); ta.value=''; draw(); }
     catch(x){ msg(note,x.code==='PERMISSION_DENIED'?'댓글: 전문을 연 회원 전용.':'등록 실패. '+say(x),'err'); }
     finally{ busy(send,false); }
   });
@@ -806,10 +806,12 @@ async function saved(){
   root.replaceChildren(el('p',{class:'small',text:'불러오는 중…'}));
   try{
     const [ids,all]=await Promise.all([Marks.get(),getIdx()]); const by={}; for(const p of all) by[p.id]=p;
+    try{ for(const p of await shelf()) by['s-'+p.id]=Object.assign({shelf:true},p); }catch(e){}
     const list=el('ul',{class:'list'});
-    const draw=cur=>{ const ps=cur.map(i=>by[i]).filter(Boolean);
+    const draw=cur=>{ const ps=cur.map(i=>by[i]&&[i,by[i]]).filter(Boolean);
       if(!ps.length){ root.replaceChildren(el('p',{class:'done',text:'책갈피 없음. 글 제목 아래의 책갈피 단추로 추가합니다.'}),el('div',{class:'btns mt'},el('a',{class:'btn l',href:P+'issues/1/',text:'차례'}))); return; }
-      list.replaceChildren(...ps.map(p=>row(p,el('button',{class:'linkbtn',type:'button',text:'해제',on:{click:async e=>{ e.currentTarget.disabled=true; try{ await Marks.toggle(p.id); draw(await Marks.get()); }catch(x){ toast('해제 실패. '+say(x)); } }}}))));
+      list.replaceChildren(...ps.map(([k,p])=>{ const off=el('button',{class:'linkbtn',type:'button',text:'해제',on:{click:async e=>{ e.currentTarget.disabled=true; try{ await Marks.toggle(k); draw(await Marks.get()); }catch(x){ toast('해제 실패. '+say(x)); } }}});
+        if(p.shelf){ const li=srow(p); li.append(off); return li; } return row(p,off); }));
       root.replaceChildren(el('p',{class:'small',text:ps.length+'편'}),list); };
     draw(ids||[]);
   }catch(e){ root.replaceChildren(el('p',{class:'msg err',text:e.code==='PERMISSION_DENIED'?'책갈피 준비 중.':'책갈피 수신 실패. '+say(e)})); }
@@ -863,7 +865,7 @@ async function subBox(){                               // the newsletter by mail
         if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)||v.length>120){ msg(note,'이메일 주소를 확인하십시오.','err'); return; }
         if(!agree.checked){ msg(note,'동의가 필요합니다.','err'); return; }
         busy(go,true,'신청 중…');
-        try{ s=await fresh(); await API.setSub(s,v,f.querySelector('input[name=subday]:checked').value); draw('확인 메일을 보냅니다(1시간 이내 도착). 메일의 ‘수신 확인’을 눌러야 발송이 시작됩니다.'); }
+        try{ s=await fresh(); await API.setSub(s,v,f.querySelector('input[name=subday]:checked').value); draw('확인 메일을 보냅니다(보통 3시간 안에 도착). 메일의 ‘수신 확인’을 눌러야 발송이 시작됩니다.'); }
         catch(x){ busy(go,false); msg(note,x.code==='PERMISSION_DENIED'?'구독 준비 중입니다.':'신청 실패. '+say(x),'err'); } });
       box.replaceChildren(head,el('p',{class:'small',text:'발신: '+(m.from||'')+'. 매주 일요일 또는 월요일 아침.'}),f,note);
     } else {
@@ -872,7 +874,7 @@ async function subBox(){                               // the newsletter by mail
       const dz=days(u.day,'subday2');
       dz.addEventListener('change',async e=>{ if(!u.ok){ try{ s=await fresh(); await API.setSub(s,u.email,e.target.value); msg(note,'요일 변경. 확인 메일을 다시 보냅니다.','ok'); }catch(x){ msg(note,'변경 실패. '+say(x),'err'); } return; }
         try{ s=await fresh(); await API.subDay(s,e.target.value); msg(note,DAY[e.target.value]+' 수신으로 변경.','ok'); }catch(x){ msg(note,'변경 실패. '+say(x),'err'); } });
-      box.replaceChildren(head,el('p',{class:'who',text:u.email}),el('p',{class:'small',text:u.ok?'구독 중.':'확인 대기: 메일의 ‘수신 확인’을 누르십시오(발송까지 최대 1시간).'}),
+      box.replaceChildren(head,el('p',{class:'who',text:u.email}),el('p',{class:'small',text:u.ok?'구독 중.':'확인 대기: 메일의 ‘수신 확인’을 누르십시오(메일은 보통 3시간 안에 도착).'}),
         el('p',{class:'row'},el('span',{class:'small',text:'수신 요일'}),dz,stop),note);
     }
     if(flash) msg(note,flash,'ok'); box.hidden=false;
@@ -1020,8 +1022,14 @@ async function postPage(){
   document.title=p.t+' — LITERA';
   const i=L.indexOf(p), older=i>=0?L[i+1]:null, newer=i>0?L[i-1]:null;
   const body=el('div',{class:'body'}); renderBody(body,p.b,p.w);
+  const cm=el('section',{id:'cmts',class:'cmts',hidden:true});
   const sh=el('button',{class:'tool',type:'button',title:'공유'},icon('<path d="M12 15V4M8 8l4-4 4 4M5 12.5V20h14v-7.5"/>'),el('span',{text:'공유'}));
   const sm=el('button',{class:'tool',type:'button',title:'글자 작게','aria-label':'글자 작게',text:'가−'}), bg=el('button',{class:'tool',type:'button',title:'글자 크게','aria-label':'글자 크게',text:'가+'});
+  const mk=el('button',{class:'tool',type:'button','aria-pressed':'false',title:'책갈피'},icon('<path d="M6.5 4h11v16l-5.5-3.8L6.5 20z"/>'),el('span',{text:'책갈피'})), MID='s-'+p.id;
+  const setMk=on=>{ mk.setAttribute('aria-pressed',String(!!on)); mk.lastChild.textContent=on?'책갈피됨':'책갈피'; };
+  Marks.get().then(ids=>{ if(ids) setMk(ids.includes(MID)); }).catch(()=>{});
+  mk.onclick=async()=>{ if(!S.get()){ toast('책갈피: 로그인 필요.'); setTimeout(()=>location.href=accountURL('shelf'),900); return; } mk.disabled=true;
+    try{ const on=await Marks.toggle(MID); setMk(on); toast(on?'책갈피 추가.':'책갈피 해제.'); }catch(e){ toast(e.code==='PERMISSION_DENIED'?'책갈피 준비 중.':'책갈피 변경 실패. '+say(e)); } finally{ mk.disabled=false; } };
   sh.onclick=()=>{ const u=location.href.split('#')[0]; if(navigator.share&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){ navigator.share({title:p.t+' — 리테라',url:u}).catch(()=>{}); return; }
     (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('주소 복사됨.'),()=>toast(u)); };
   const size=d=>{ const cur=+LS.get('litera.fs')||18; let k=FS_STEPS.indexOf(cur); if(k<0) k=2; k=Math.max(0,Math.min(FS_STEPS.length-1,k+d)); LS.set('litera.fs',String(FS_STEPS[k])); document.documentElement.style.setProperty('--fs',FS_STEPS[k]+'px'); };
@@ -1031,11 +1039,11 @@ async function postPage(){
   putIn(root,
     el('p',{class:'crumb'},el('a',{href:P+'shelf/',text:'서가'}),el('span',{text:'/'}),el('a',{href:P+'shelf/?k='+encodeURIComponent(p.k),text:p.k})),
     el('h1',{class:'dyn',text:p.t}),
-    el('div',{class:'byline'},el('span',{text:p.by||'글 리테라'}),el('span',{text:dots(dayOf(p.pa))}),el('span',{text:minsOf(p.b)+'분 소요'}),el('span',{class:'sp'}),el('div',{class:'tools'},sh,sm,bg)),
-    staff,body,
+    el('div',{class:'byline'},el('span',{text:p.by||'글 리테라'}),el('span',{text:dots(dayOf(p.pa))}),el('span',{text:minsOf(p.b)+'분 소요'}),el('span',{class:'sp'}),el('div',{class:'tools'},draft?null:mk,sh,sm,bg)),
+    staff,body,draft?null:cm,
     el('nav',{class:'prevnext','aria-label':'앞뒤 글'},older?el('a',{href:postURL(older.id)},el('span',{text:'이전 글'}),el('strong',{class:'dyn',text:older.t})):el('span'),
       newer?el('a',{href:postURL(newer.id)},el('span',{text:'다음 글'}),el('strong',{class:'dyn',text:newer.t})):el('a',{href:P+'shelf/'},el('span',{text:'목록'}),el('strong',{text:'서가'}))));
-  progress(body);
+  progress(body); if(!draft) comments('s-'+p.id,cm);
 }
 
 // ---------------------------------------------------------------- 집필실: one's own pieces; the page that writes one
@@ -1064,7 +1072,7 @@ async function desk(){
       const open=p.st==='draft'||p.st==='sent'||p.st==='back';
       const send=p.st==='draft'||p.st==='back'?el('button',{class:'btn k sm',type:'button',text:'제출'}):null, rm=open?el('button',{class:'btn l sm',type:'button',text:'삭제'}):null;
       if(send) send.onclick=async()=>{ busy(send,true); try{ await API.savePost(await fresh(),p.id,{t:p.t,b:p.b||'',w:p.w||'',k:p.k,by:p.by||'',st:'sent'},false); msg(box,'‘'+p.t+'’ 제출.','ok'); load(); }catch(e){ busy(send,false); msg(box,postErr(e),'err'); } };
-      if(rm) twice(rm,'삭제 확인',async()=>{ busy(rm,true); try{ await API.delPost(await fresh(),p.id); LS.del('litera.draft.'+p.id); msg(box,'삭제 완료.','ok'); load(); }catch(e){ busy(rm,false); msg(box,postErr(e),'err'); } });
+      if(rm) twice(rm,'삭제 확인',async()=>{ busy(rm,true); try{ await API.delPost(await fresh(),p.id); LS.del('litera.draft.'+s.uid+'.'+p.id); msg(box,'삭제 완료.','ok'); load(); }catch(e){ busy(rm,false); msg(box,postErr(e),'err'); } });
       return el('li',{},el('div',{},el('p',{class:'m'},el('span',{class:'chip '+p.st,text:ST[p.st]||p.st}),' ',p.k,' · ',when(p.up||p.at||Date.now()),p.st==='pub'&&p.pa>Date.now()?' · 예약 '+dots(dayOf(p.pa)):''),
           el('h3',{},el('a',{class:'hl dyn',href:open||can.edit(r)?P+'desk/write/?id='+p.id:postURL(p.id),text:p.t||'(제목 없음)'})),
           p.st==='back'&&p.note?el('p',{class:'note',text:'편집부: '+p.note}):null),
@@ -1090,7 +1098,7 @@ async function writePage(){
     if(!cur||(cur.uid!==s.uid&&!ed)){ root.replaceChildren(el('p',{class:'done',text:'없는 글이거나 권한이 없습니다.'}),el('div',{class:'btns mt'},el('a',{class:'btn l',href:P+'desk/',text:'집필실'}))); return; }
   } else { id=API.newId(); cur={t:'',b:'',w:'',k:'수필',by:ed?'글 리테라 편집부':'글 리테라 집필실',st:'draft',uid:s.uid}; }
   const mine=cur.uid===s.uid, locked=!ed&&(cur.st==='pub'||cur.st==='gone');
-  const DK='litera.draft.'+id, note=el('p',{class:'msg','aria-live':'polite'});
+  let DK='litera.draft.'+s.uid+'.'+(isNew&&!stock?'new':id), dirty=false; const note=el('p',{class:'msg','aria-live':'polite'});     // (a piece not saved yet is kept as 'new': it comes back on the next 'new piece')
   const kind=el('select',{id:'wk'},...KINDS.map(k=>el('option',{value:k,selected:k===cur.k,text:k})));
   const title=el('input',{id:'wt',type:'text',maxlength:'80',value:cur.t||'',placeholder:'제목',required:true});
   const work=el('input',{id:'ww',type:'text',maxlength:'120',value:cur.w||'',placeholder:'작품 · 작가 · 연도'});
@@ -1098,15 +1106,15 @@ async function writePage(){
   const ta=el('textarea',{id:'wb',rows:'22',maxlength:'40000',placeholder:'본문. 문단 사이는 한 줄 띄웁니다.'}); ta.value=cur.b||'';
   const count=el('span',{class:'small'}), pv=el('div',{class:'body preview',hidden:true});
   const tally=()=>{ const n=plainLen(ta.value); count.textContent=n.toLocaleString('ko-KR')+'자 · '+minsOf(ta.value)+'분'; };
-  const local=()=>{ if(locked) return; LS.set(DK,JSON.stringify({t:title.value,b:ta.value,w:work.value,k:kind.value,at:Date.now()})); };
-  let lt=null; const onType=()=>{ tally(); clearTimeout(lt); lt=setTimeout(local,700); if(!pv.hidden) renderBody(pv,ta.value,work.value.trim()); };
+  const local=()=>{ if(locked||!dirty) return; LS.set(DK,JSON.stringify({t:title.value,b:ta.value,w:work.value,k:kind.value,at:Date.now()})); };
+  let lt=null; const onType=()=>{ dirty=true; tally(); clearTimeout(lt); lt=setTimeout(local,700); if(!pv.hidden) renderBody(pv,ta.value,work.value.trim()); };
   try{ const d=JSON.parse(LS.get(DK)||'null');             // what was typed here and not saved: brought back
-    if(d&&!locked&&(d.t!==(cur.t||'')||d.b!==(cur.b||''))&&d.at>(cur.up||0)){ title.value=d.t||''; ta.value=d.b||''; work.value=d.w||''; if(KINDS.includes(d.k)) kind.value=d.k;
+    if(d&&!locked&&(String(d.t||'').trim()!==(cur.t||'')||String(d.b||'').trim()!==(cur.b||''))&&d.at>(cur.up||0)){ dirty=true; title.value=d.t||''; ta.value=d.b||''; work.value=d.w||''; if(KINDS.includes(d.k)) kind.value=d.k;
       msg(note,'이 기기에 남아 있던 작성 내용을 불러왔습니다.','ok'); } }catch(e){}
   const mark=(pre)=>{ const a=ta.selectionStart, v=ta.value, ls=v.lastIndexOf('\n',a-1)+1; ta.value=v.slice(0,ls)+pre+v.slice(ls); ta.focus(); ta.selectionStart=ta.selectionEnd=a+pre.length; onType(); };
   const bar=el('div',{class:'wbar'},el('button',{class:'btn l sm',type:'button',text:'소제목',on:{click:()=>mark('## ')}}),el('button',{class:'btn l sm',type:'button',text:'인용',on:{click:()=>mark('> ')}}),
     el('button',{class:'btn l sm',type:'button',text:'미리보기',on:{click:e=>{ pv.hidden=!pv.hidden; ta.hidden=!pv.hidden; e.currentTarget.textContent=pv.hidden?'미리보기':'편집'; if(!pv.hidden) renderBody(pv,ta.value,work.value.trim()); }}}),el('span',{class:'sp'}),count);
-  for(const x of [title,work,ta]) x.addEventListener('input',onType); kind.addEventListener('change',local);
+  for(const x of [title,work,ta]) x.addEventListener('input',onType); kind.addEventListener('change',()=>{ dirty=true; local(); });
   const pa=el('input',{id:'wpa',type:'datetime-local'}); if(cur.pa&&cur.pa>Date.now()) pa.value=new Date(cur.pa-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
   const memo=el('textarea',{id:'wn',rows:'2',maxlength:'600',placeholder:'돌려보내는 까닭(집필원에게 보입니다)'}); memo.value=cur.note||'';
   const state=el('span',{class:'chip '+cur.st,text:stock?'사이트에 든 글':ST[cur.st]||''});
@@ -1117,7 +1125,7 @@ async function writePage(){
     if((st==='pub'||st==='gone')&&!d.pa) d.pa=cur.pa||Date.now();
     try{ const tok=await fresh(); if(!tok) throw err('SIGNED_OUT'); await API.savePost(tok,id,d,isNew,stock?'':cur.st);
       if(isNew){ isNew=false; stock=false; try{ history.replaceState(null,'','?id='+id); }catch(e){} }
-      Object.assign(cur,d,{up:Date.now()}); LS.del(DK); SHELFP=null; state.className='chip '+st; state.textContent=ST[st]; msg(note,done,'ok'); return true; }
+      Object.assign(cur,d,{up:Date.now()}); clearTimeout(lt); dirty=false; LS.del(DK); DK='litera.draft.'+s.uid+'.'+id; SHELFP=null; state.className='chip '+st; state.textContent=ST[st]; msg(note,done,'ok'); return true; }
     catch(e){ msg(note,'저장 실패. '+postErr(e),'err'); return false; }
   }
   const acts=el('div',{class:'btns wacts'});
@@ -1195,12 +1203,13 @@ function modComments(root){                            // comments: the latest h
     let cs, fl; try{ const t=await fresh(); [cs,fl]=await Promise.all([API.recentComments(t),API.flags(t)]); }
     catch(x){ msg(mbox,x.code==='PERMISSION_DENIED'?'댓글 규칙 미게시(Firestore 규칙 게시 필요).':'댓글 수신 실패. '+say(x),'err'); return; }
     const flagged=new Set(fl.map(f=>f.id)); let titles={}; try{ for(const p of await getIdx()) titles[p.id]=p.t; }catch(e){}
+    try{ for(const p of await shelf(true)) titles['s-'+p.id]=p.t; }catch(e){}
     cs.sort((a,b)=>(flagged.has(b.id)-flagged.has(a.id))||((b.at||0)-(a.at||0)));
     mod.replaceChildren(...cs.map(c=>{
       const rm=el('button',{class:'btn l sm',type:'button',text:'삭제'}), keep=flagged.has(c.id)?el('button',{class:'btn l sm',type:'button',text:'신고 종결'}):null;
       rm.onclick=async()=>{ busy(rm,true); try{ const t=await fresh(); await API.delComment(t,c.id); if(flagged.has(c.id)) await API.delFlag(t,c.id).catch(()=>{}); await loadComments(); msg(mbox,'삭제 완료.','ok'); }catch(x){ busy(rm,false); msg(mbox,say(x),'err'); } };
       if(keep) keep.onclick=async()=>{ busy(keep,true); try{ await API.delFlag(await fresh(),c.id); await loadComments(); }catch(x){ busy(keep,false); msg(mbox,say(x),'err'); } };
-      return el('li',{},el('div',{},el('div',{class:'m'},el('b',{text:idOf(c.who)}),' · ',c.at?when(c.at):'',' · ',el('a',{href:P+'a/'+c.a+'/',class:'linkbtn',text:titles[c.a]||c.a}),flagged.has(c.id)?el('span',{class:'fl',text:'신고됨'}):null),el('p',{text:c.t||''})),
+      return el('li',{},el('div',{},el('div',{class:'m'},el('b',{text:idOf(c.who)}),' · ',c.at?when(c.at):'',' · ',el('a',{href:String(c.a).startsWith('s-')?postURL(c.a.slice(2)):P+'a/'+c.a+'/',class:'linkbtn',text:titles[c.a]||c.a}),flagged.has(c.id)?el('span',{class:'fl',text:'신고됨'}):null),el('p',{text:c.t||''})),
                 el('div',{class:'btns'},keep,rm));
     }));
   }

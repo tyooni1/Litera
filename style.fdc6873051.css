@@ -7,8 +7,8 @@
    Headlines in a light serif cut to the letters they use; reading text in the reader's own sans; Latin and figures in
    Littera, the masthead's face. No cards, no shadows on boxes, few rules: pictures and type carry the page.
    Light or dark follows the device unless the reader turns it (the button in the bar; kept as 'litera.theme'). */
-@font-face{font-family:'Littera';src:url(/Litera/fonts/littera-display.8bc3f1fe4b.woff) format('woff');font-display:swap}
-@font-face{font-family:'LitHead';src:url(/Litera/fonts/head-ko.7bfd7c78b9.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Littera';src:url(/Litera/fonts/littera-display.b84bdbd812.woff) format('woff');font-display:swap}
+@font-face{font-family:'LitHead';src:url(/Litera/fonts/head-ko.46ac6ddb04.woff) format('woff');font-weight:400;font-display:swap}
 :root{
   --paper:#ffffff;--ink:#151715;--ink2:#3a3d39;--mute:#6c706b;--line:#e3e5e1;--line2:#c9cdc7;
   --board:#2c5b44;--board-deep:#1f4232;--deep:#13211a;--mint:#e7efe9;--mint2:#f3f7f4;--chalk:#f1d95c;--err:#a3361f;
@@ -516,6 +516,8 @@ table.users td:last-child{text-align:right;white-space:nowrap;padding-right:0}
 .wf label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
 .wf select,.wf textarea,.wf input[type=text],.wf input[type=datetime-local],.adm>input[type=text]{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--field-line);border-radius:2px;background:var(--field);color:var(--ink)}
 .wf textarea{line-height:1.8;resize:vertical;min-height:320px}
+.wf textarea#wn{min-height:0}
+#post .cmts{margin-top:clamp(40px,5vw,64px)}
 .wf textarea:focus,.wf select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--mint)}
 .wf .small{margin:6px 0 0}
 .wbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
