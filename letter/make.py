@@ -443,6 +443,7 @@ def press_score(c, today):
 PRESS_SYS = ("너는 고등학생이 만드는 잡지 '리테라'의 뉴스레터를 돕는다. 아래는 같은 일을 다룬 여러 신문의 기사 제목이다. 제목들이 함께 전하는 사실 하나를 "
              "한 문장, 60자 이내로 쓴다. '~습니다'로 끝낸다. 제목에 있는 낱말만 쓰고, 제목에 없는 사실, 숫자, 평가를 더하지 않는다. "
              "어느 한 제목을 그대로 옮기지 않는다. 따옴표, 말줄임표, 물음표, 사람의 직함을 쓰지 않는다. 문장 하나만 쓴다.")
+PLAIN = re.compile(r'(?:수상|선정|개최|개막|폐막|발표|공개|출간|출판|체결|참여|참가|진행|예정|결정|지정|확정|시작|마무리|올랐|올라|차지|뽑혔|받았|받습|열립|열렸|열리|나섰|나서|맡았|됩니|됐습|되었|했습|하였|합니|입니|있습|였습|이번|올해|내달|다음|함께|각각|모두|통해|위해|대한|대해|관련|가운데|그리고|또한|한편|등이|등을|등의|에서|으로|이며|이고|밝혔|전했|알려|따르|새로|처음|최초)')
 JOSA = re.compile(r'(?:으로|에서|에게|까지|부터|이라는|라는|이다|은|는|이|가|을|를|의|에|와|과|도|로|만)$')
 def press_words(c):                         # the words two papers or more put in their headlines, in the order of the first headline
     per = {}
@@ -460,22 +461,22 @@ def press_line(model, c):                   # -> (the letter's own line for the 
     heads = []
     for j in c:
         if j['paper'] not in {h[0] for h in heads}: heads.append((j['paper'], j['t']))
-    src = ' '.join(t for _, t in heads); why = ''
+    src = ' '.join(t for _, t in heads); why = ''; got = ''
     if model:
         try:
-            got = chat(model, PRESS_SYS, '\n'.join('- ' + t for _, t in heads[:6]), 120)
+            got = ''; got = chat(model, PRESS_SYS, '\n'.join('- ' + t for _, t in heads[:6]), 120)
             s = re.sub(r'\s+', ' ', re.sub(r'(?s)<think>.*?</think>', '', got or '')).strip().strip('"“”\'‘’')
-            flat = re.sub(r'[\s,]', '', src); g = [w[k:k + 2] for w in re.findall(r'[가-힣]{2,}', s) for k in range(len(w) - 1)]
-            share = sum(x in flat for x in g) / len(g) if g else 0
+            flat = re.sub(r'[\s,]', '', src)
+            strange = [w for w in re.findall(r'[가-힣]{2,}|[A-Za-z]{2,}', s) if w[:2] not in flat and not PLAIN.match(w)]     # words that are neither the headlines' nor plain ones
             if not (14 <= len(s) <= 80) or len(sents(s)) != 1: why = f'length {len(s)}'
             elif not re.search(r'니다\.?$', s): why = 'not a sentence'
             elif BANNED.search(s) or TITLED.search(s) or NEWS_OUT.search(s) or re.search(r'[?…"“”]|[A-Za-z]{14,}|[一-鿿]{3,}', s): why = 'a word or mark the letter does not use'
             elif any(n.replace(',', '') not in flat for n in re.findall(r'\d[\d,]*', s)): why = 'a figure the headlines do not have'
-            elif share < 0.7: why = f'only {share:.0%} of its words are the headlines\''
+            elif len(strange) > 1: why = 'words the headlines do not have: ' + ' '.join(strange[:4])
             elif any(len(grams(s) & grams(t)) / max(1, len(grams(t))) > 0.92 for _, t in heads): why = 'a headline as it stands'
             else: return (s if s.endswith('.') else s + '.'), True
         except Exception as e: why = 'the model failed: ' + repr(e)[:100]
-        log('  line not used:', heads[0][1][:30], '|', why)
+        log('  line not used:', heads[0][1][:30], '|', why, '|', re.sub(r'\s+', ' ', got or '')[:110])
     return ' · '.join(press_words(c)), False
 def press_news(today, model, n=7):
     items, papers = press(today)
