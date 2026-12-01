@@ -1,0 +1,82 @@
+const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
+const fs=require('fs');
+const {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,where,serverTimestamp,Timestamp}=require('firebase/firestore');
+(async()=>{
+  const env=await initializeTestEnvironment({projectId:'demo-litera',firestore:{rules:fs.readFileSync('firestore.rules','utf8'),host:'127.0.0.1',port:8080}});
+  const mail=u=>u+'@id.litera.invalid';
+  const as=u=>u?env.authenticatedContext(u,{email:mail(u)}).firestore():env.unauthenticatedContext().firestore();
+  await env.withSecurityRulesDisabled(async c=>{ const d=c.firestore();
+    await setDoc(doc(d,'admins/chief'),{x:1}); await setDoc(doc(d,'roles/ed'),{r:'editor'}); await setDoc(doc(d,'roles/wr'),{r:'writer'}); await setDoc(doc(d,'roles/wr2'),{r:'writer'});
+    await setDoc(doc(d,'keys/issue1'),{k:'K'}); await setDoc(doc(d,'catalog/issue1'),{k:'K2'});
+    await setDoc(doc(d,'comments/c1'),{a:'a01',uid:'mem',who:mail('mem'),t:'hi',at:Timestamp.now()}); await setDoc(doc(d,'flags/c1'),{c:'c1',at:Timestamp.now()}); });
+  let bad=0; const T=async(name,want,p)=>{ try{ await (want?assertSucceeds(p):assertFails(p)); console.log('ok  ',want?'allow':'deny ',name); }catch(e){ bad++; console.log('FAIL',want?'should allow':'should deny',name,'|',String(e.message||e).slice(0,140)); } };
+  const post=(uid,st,x)=>Object.assign({t:'제목',b:'본문',w:'',k:'수필',by:'글 리테라 집필실',uid,who:mail(uid),st,at:serverTimestamp(),up:serverTimestamp()},x||{});
+  const upd=(st,x)=>Object.assign({t:'제목2',b:'본문2',w:'',k:'수필',by:'글 리테라 집필실',st,up:serverTimestamp()},x||{});
+  const sh=(st,x)=>Object.assign({t:'제목',b:'본문',w:'',k:'수필',by:'글 리테라 편집부',st,pa:Timestamp.now(),at:serverTimestamp()},x||{});
+  // roles
+  await T('chief gives a role',true,setDoc(doc(as('chief'),'roles/u1'),{r:'writer',at:serverTimestamp(),by:'chief'}));
+  await T('editor gives a role',false,setDoc(doc(as('ed'),'roles/u2'),{r:'writer',at:serverTimestamp(),by:'ed'}));
+  await T('chief gives an unknown role',false,setDoc(doc(as('chief'),'roles/u3'),{r:'chief',at:serverTimestamp(),by:'chief'}));
+  await T('member makes himself an editor',false,setDoc(doc(as('mem'),'roles/mem'),{r:'editor',at:serverTimestamp(),by:'mem'}));
+  await T('writer reads own role',true,getDoc(doc(as('wr'),'roles/wr')));
+  await T('writer reads another role',false,getDoc(doc(as('wr'),'roles/ed')));
+  await T('chief lists roles',true,getDocs(collection(as('chief'),'roles')));
+  await T('editor lists roles',false,getDocs(collection(as('ed'),'roles')));
+  // the key
+  await T('writer gets the key without a code',true,getDoc(doc(as('wr'),'keys/issue1')));
+  await T('member gets the key without a code',false,getDoc(doc(as('mem'),'keys/issue1')));
+  // posts
+  await T('writer writes a draft',true,setDoc(doc(as('wr'),'posts/p1'),post('wr','draft')));
+  await T('member writes a draft',false,setDoc(doc(as('mem'),'posts/p2'),post('mem','draft')));
+  await T('writer writes as another account',false,setDoc(doc(as('wr'),'posts/p3'),post('wr2','draft')));
+  await T('writer publishes at once',false,setDoc(doc(as('wr'),'posts/p4'),post('wr','pub',{pa:Timestamp.now()})));
+  await T('writer writes with a note',false,setDoc(doc(as('wr'),'posts/p5'),post('wr','draft',{note:'x'})));
+  await T('writer with a wrong kind',false,setDoc(doc(as('wr'),'posts/p6'),post('wr','draft',{k:'광고'})));
+  await T('writer with a bad id',false,setDoc(doc(as('wr'),'posts/P_7'),post('wr','draft')));
+  await T('writer reads own',true,getDoc(doc(as('wr'),'posts/p1')));
+  await T('another writer reads it',false,getDoc(doc(as('wr2'),'posts/p1')));
+  await T('nobody signed in reads it',false,getDoc(doc(as(null),'posts/p1')));
+  await T('writer lists own',true,getDocs(query(collection(as('wr'),'posts'),where('uid','==','wr'))));
+  await T('writer lists all',false,getDocs(collection(as('wr'),'posts')));
+  await T('nobody signed in lists posts',false,getDocs(collection(as(null),'posts')));
+  await T('writer sends it',true,updateDoc(doc(as('wr'),'posts/p1'),upd('sent')));
+  await T('writer makes it published',false,updateDoc(doc(as('wr'),'posts/p1'),upd('pub')));
+  await T('writer sets a publish time',false,updateDoc(doc(as('wr'),'posts/p1'),upd('sent',{pa:Timestamp.now()})));
+  await T('another writer changes it',false,updateDoc(doc(as('wr2'),'posts/p1'),upd('sent')));
+  await T('editor lists all',true,getDocs(collection(as('ed'),'posts')));
+  await T('editor sends it back with a note',true,updateDoc(doc(as('ed'),'posts/p1'),upd('back',{note:'더 써 주세요',ed:'ed'})));
+  await T('writer changes the note',false,updateDoc(doc(as('wr'),'posts/p1'),upd('sent',{note:'지움'})));
+  await T('writer sends it again (note kept)',true,updateDoc(doc(as('wr'),'posts/p1'),upd('sent')));
+  await T('editor changes the owner',false,updateDoc(doc(as('ed'),'posts/p1'),upd('sent',{uid:'ed'})));
+  await T('editor publishes (working copy)',true,updateDoc(doc(as('ed'),'posts/p1'),upd('pub',{pa:Timestamp.now(),ed:'ed',note:''})));
+  await T('editor puts it on the shelf',true,setDoc(doc(as('ed'),'shelf/p1'),sh('pub')));
+  await T('writer puts something on the shelf',false,setDoc(doc(as('wr'),'shelf/p9'),sh('pub')));
+  await T('shelf copy with an account in it',false,setDoc(doc(as('ed'),'shelf/p8'),sh('pub',{uid:'wr'})));
+  await T('shelf copy with a draft state',false,setDoc(doc(as('ed'),'shelf/p8'),sh('draft')));
+  await T('anyone reads the shelf piece',true,getDoc(doc(as(null),'shelf/p1')));
+  await T('anyone lists the shelf',true,getDocs(collection(as(null),'shelf')));
+  await T('writer changes the published piece',false,updateDoc(doc(as('wr'),'posts/p1'),upd('draft')));
+  await T('writer deletes the published piece',false,deleteDoc(doc(as('wr'),'posts/p1')));
+  await T('editor deletes the published working copy',false,deleteDoc(doc(as('ed'),'posts/p1')));
+  await T('editor takes a stock piece down (shelf gone)',true,setDoc(doc(as('ed'),'shelf/r01'),sh('gone')));
+  await T('editor deletes a shelf copy',true,deleteDoc(doc(as('ed'),'shelf/r01')));
+  await T('member deletes a shelf copy',false,deleteDoc(doc(as('mem'),'shelf/p1')));
+  await T('chief deletes the published piece',true,deleteDoc(doc(as('chief'),'posts/p1')));
+  await T('writer deletes own draft',true,(async()=>{ await setDoc(doc(as('wr'),'posts/p10'),post('wr','draft')); await deleteDoc(doc(as('wr'),'posts/p10')); })());
+  // the notice
+  await T('anyone reads the notice',true,getDoc(doc(as(null),'site/notice')));
+  await T('chief writes the notice',true,setDoc(doc(as('chief'),'site/notice'),{t:'공지',u:'',at:serverTimestamp()}));
+  await T('editor writes the notice',false,setDoc(doc(as('ed'),'site/notice'),{t:'공지',u:'',at:serverTimestamp()}));
+  await T('chief writes another site doc',false,setDoc(doc(as('chief'),'site/other'),{t:'x',u:'',at:serverTimestamp()}));
+  // comments: the editors moderate
+  await T('editor reads the reports',true,getDocs(collection(as('ed'),'flags')));
+  await T('writer reads the reports',false,getDocs(collection(as('wr'),'flags')));
+  await T('editor deletes a comment',true,deleteDoc(doc(as('ed'),'comments/c1')));
+  // what was there before still holds
+  await T('member applies for the letter',true,setDoc(doc(as('mem'),'subs/mem'),{email:'a@b.co',day:'sun',t:'x'.repeat(30),ok:false,at:serverTimestamp()}));
+  await T('member reads the catalog key',true,getDoc(doc(as('mem'),'catalog/issue1')));
+  await T('member lists users',false,getDocs(collection(as('mem'),'users')));
+  await T('editor makes a reading code',false,setDoc(doc(as('ed'),'codes/ABCDEFGH'),{at:serverTimestamp(),by:'ed'}));
+  await T('chief makes a reading code',true,setDoc(doc(as('chief'),'codes/ABCDEFGH'),{at:serverTimestamp(),by:'chief'}));
+  console.log(bad?('FAILED '+bad):'ALL PASSED'); await env.cleanup(); process.exit(bad?1:0);
+})().catch(e=>{ console.log('CRASH',e); process.exit(2); });

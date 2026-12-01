@@ -1,0 +1,17 @@
+name: probe
+on:
+  push:
+    branches: [probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: probe
+      - run: |
+          cd probe
+          npm init -y >/dev/null
+          npm i --silent firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10 >/dev/null 2>&1 || npm i firebase-tools @firebase/rules-unit-testing firebase
+          npx firebase emulators:exec --only firestore --project demo-litera "node rules_test.js"
