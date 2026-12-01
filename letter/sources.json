@@ -1,8 +1,104 @@
 {
-  "note": "뉴스레터 소식의 출처. 정부·공공기관만 넣는다. kind: mcst(문화체육관광부: 목록의 조회수와 첨부 본문), msit(과학기술정보통신부: 첨부 본문), titles(제목과 링크만, 일정에 씀).",
+  "note": "뉴스레터 소식의 출처. 정부·공공기관만 넣는다. kind: mcst(문화체육관광부: 목록의 조회수와 첨부 본문), msit(과학기술정보통신부: 첨부 본문), titles(제목과 링크만, 일정에 씀). press: 신문·통신사의 문화·과학 면 피드. 여러 곳이 함께 다룬 일을 세는 데만 쓰고, 기사 내용은 뉴스레터에 싣지 않는다(한 줄과 링크만).",
   "feeds": [
-    {"name": "문화체육관광부", "kind": "mcst", "feed": "https://www.mcst.go.kr/common/rss/press.jsp", "list": "https://www.mcst.go.kr/site/s_notice/press/pressList.jsp", "pages": 3},
-    {"name": "과학기술정보통신부", "kind": "msit", "feed": "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=94"},
-    {"name": "서울특별시", "kind": "titles", "feed": "https://news.seoul.go.kr/culture/feed"}
+    {
+      "name": "문화체육관광부",
+      "kind": "mcst",
+      "feed": "https://www.mcst.go.kr/common/rss/press.jsp",
+      "list": "https://www.mcst.go.kr/site/s_notice/press/pressList.jsp",
+      "pages": 3
+    },
+    {
+      "name": "과학기술정보통신부",
+      "kind": "msit",
+      "feed": "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=94"
+    },
+    {
+      "name": "서울특별시",
+      "kind": "titles",
+      "feed": "https://news.seoul.go.kr/culture/feed"
+    }
+  ],
+  "press": [
+    {
+      "name": "한겨레",
+      "sec": "문화",
+      "feed": "https://www.hani.co.kr/rss/culture/"
+    },
+    {
+      "name": "한겨레",
+      "sec": "과학",
+      "feed": "https://www.hani.co.kr/rss/science/"
+    },
+    {
+      "name": "경향신문",
+      "sec": "문화",
+      "feed": "https://www.khan.co.kr/rss/rssdata/culture_news.xml"
+    },
+    {
+      "name": "동아일보",
+      "sec": "도서",
+      "feed": "https://rss.donga.com/book.xml"
+    },
+    {
+      "name": "동아일보",
+      "sec": "문화",
+      "feed": "https://rss.donga.com/culture.xml"
+    },
+    {
+      "name": "동아일보",
+      "sec": "과학",
+      "feed": "https://rss.donga.com/science.xml"
+    },
+    {
+      "name": "조선일보",
+      "sec": "문화",
+      "feed": "https://www.chosun.com/arc/outboundfeeds/rss/category/culture-life/?outputType=xml"
+    },
+    {
+      "name": "연합뉴스",
+      "sec": "문화",
+      "feed": "https://www.yna.co.kr/rss/culture.xml"
+    },
+    {
+      "name": "뉴시스",
+      "sec": "문화",
+      "feed": "https://newsis.com/RSS/culture.xml"
+    },
+    {
+      "name": "서울신문",
+      "sec": "문화",
+      "feed": "https://www.seoul.co.kr/xml/rss/rss_life.xml"
+    },
+    {
+      "name": "세계일보",
+      "sec": "문화",
+      "feed": "http://www.segye.com/Articles/RSSList/segye_culture.xml"
+    },
+    {
+      "name": "매일경제",
+      "sec": "문화",
+      "feed": "https://www.mk.co.kr/rss/30000023/"
+    },
+    {
+      "name": "한국경제",
+      "sec": "라이프",
+      "feed": "https://www.hankyung.com/feed/life"
+    },
+    {
+      "name": "경향신문",
+      "sec": "과학",
+      "feed": "https://www.khan.co.kr/rss/rssdata/science_news.xml"
+    },
+    {
+      "name": "매일경제",
+      "sec": "IT·과학",
+      "feed": "https://www.mk.co.kr/rss/50300009/"
+    },
+    {
+      "name": "한국경제",
+      "sec": "IT",
+      "feed": "https://www.hankyung.com/feed/it"
+    }
   ]
 }

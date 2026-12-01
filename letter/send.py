@@ -53,6 +53,20 @@ def letter_mail(it, off_url, account_url):
         cap = ', '.join(x for x in (a.get('artist'), a.get('title'), a.get('date')) if x) + '. ' + (a.get('facts') + '. ' if a.get('facts') else '') + (a.get('credit') or '')
         P.append(h('그림') + f'<tr><td style="padding:14px 32px 0;"><a href="{esc(a.get("url") or BASE + "letter/")}"><img src="{BASE}letter/data/{esc(a["img"])}" width="536" alt="{esc(a.get("title"))}" '
                  f'style="display:block;width:100%;max-width:536px;height:auto;border:0;"></a><div style="margin-top:8px;font-family:{SANS};font-size:12px;line-height:1.6;color:{DIM};">{esc(cap)}</div></td></tr>')
+    if it.get('press'):
+        rows = ''
+        for x in it['press']:
+            links = ' · '.join(f'<a href="{esc(l["u"])}" style="color:{DIM};">{esc(l["p"])}</a>' for l in x.get('links') or [])
+            rows += (f'<div style="padding:14px 0;border-bottom:1px solid {HAIR};"><div style="font-family:{SERIF};font-size:18px;line-height:1.5;color:{INK};">{esc(x["line"])}</div>'
+                     f'<div style="margin-top:5px;font-family:{SANS};font-size:12px;line-height:1.7;color:{DIM};">{x.get("n", 0)}곳 보도 · {links}' + (' · AI 정리' if x.get('ai') else '') + '</div></div>')
+        P.append(h('뉴스') + f'<tr><td style="padding:0 32px;">{rows}</td></tr>')
+    b = it.get('book')
+    if b:
+        P.append(h('책') + f'<tr><td style="padding:14px 32px 0;"><a href="{esc(b["url"])}" style="font-family:{SERIF};font-size:22px;line-height:1.4;color:{INK};text-decoration:none;">{esc(b["t"])}</a>'
+                 f'<div style="margin-top:4px;font-family:{SANS};font-size:12px;color:{DIM};">{esc(b.get("w"))}</div>'
+                 + (f'<div style="margin:12px 0;padding-left:14px;border-left:2px solid {GREEN};font-family:{SANS};font-size:14px;line-height:1.8;color:{INK};">{esc(b["q"])}</div>' if b.get('q') else '')
+                 + f'<div style="font-family:{SANS};font-size:14px;line-height:1.8;color:#2a2d2a;">{esc(b.get("x"))}</div>'
+                 f'<div style="margin-top:10px;"><a href="{esc(b["url"])}" style="font-family:{SANS};font-size:13px;font-weight:700;color:{GREEN};text-decoration:none;">계속 읽기</a></div></td></tr>')
     if it.get('news'):
         rows = ''
         for n, x in enumerate(it['news']):
@@ -60,7 +74,7 @@ def letter_mail(it, off_url, account_url):
             rows += (f'<div style="padding:16px 0;border-bottom:1px solid {HAIR};"><a href="{esc(x["url"])}" style="font-family:{SERIF};font-size:{20 if n == 0 else 17}px;line-height:1.45;color:{INK};text-decoration:none;">{esc(x["t"])}</a>'
                      + (f'<div style="margin-top:6px;font-family:{SANS};font-size:14px;line-height:1.75;color:#2a2d2a;">{esc(x["s"])}</div>' if x.get('s') else '')
                      + f'<div style="margin-top:6px;font-family:{SANS};font-size:12px;color:{DIM};">{esc(meta)}</div></div>')
-        P.append(h('소식') + f'<tr><td style="padding:0 32px;">{rows}</td></tr>')
+        P.append(h('공공 소식') + f'<tr><td style="padding:0 32px;">{rows}</td></tr>')
     if it.get('more'):
         rows = ''.join(f'<div style="padding:9px 0;border-bottom:1px solid {HAIR};font-family:{SANS};font-size:14px;line-height:1.6;"><a href="{esc(x["url"])}" style="color:{INK};text-decoration:none;">{esc(x["t"])}</a>'
                        f' <span style="font-size:12px;color:{DIM};">{esc(x.get("src"))}</span></div>' for x in it['more'])
@@ -92,6 +106,8 @@ def letter_text(it, off_url):
     L = [f"리테라 {it['title']} ({dots(it['d'])})", it.get('hello') or '', '']
     a = it.get('art')
     if a: L += ['[그림] ' + ', '.join(x for x in (a.get('artist'), a.get('title'), a.get('date')) if x), a.get('url') or '', '']
+    for x in it.get('press') or []: L += ['· ' + x['line'], *(l['p'] + ' ' + l['u'] for l in x.get('links') or []), '']
+    if it.get('book'): L += ['[책] ' + it['book']['t'] + ' (' + (it['book'].get('w') or '') + ')', it['book']['url'], '']
     for x in it.get('news') or []: L += ['· ' + x['t'], *( [x['s']] if x.get('s') else []), x['url'], '']
     for x in it.get('more') or []: L += ['· ' + x['t'] + ' ' + x['url']]
     for x in it.get('dates') or []: L += [f"{x['when']} {x['t']} {x['url']}"]

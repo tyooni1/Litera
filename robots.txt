@@ -4,5 +4,7 @@ Disallow: /Litera/read/
 Disallow: /Litera/c/
 Disallow: /Litera/files/
 Disallow: /Litera/admin/
+Disallow: /Litera/desk/
+Disallow: /Litera/board/
 Disallow: /Litera/saved/
 Disallow: /Litera/k/

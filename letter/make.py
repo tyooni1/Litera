@@ -212,7 +212,7 @@ def when_ko(a, b):                          # '12. 2.–6.', '12. 28.–1. 3.', 
 TOPIC = [(13, ['문학', '도서', '독서', '작가', '출판', '도서관', '한글', '국어', '번역', '글쓰기', '시인', '소설']),
          (12, ['미술', '전시', '박물관', '미술관', '공연', '음악', '영화', '연극', '무용', '웹툰', '만화', '애니메이션', '게임', '콘텐츠', '디자인', '사진', '예술']),
          (10, ['문화유산', '국가유산', '전통', '역사', '민화', '한복', '케이-컬처', '한류']),
-         (10, ['인공지능', 'AI', '과학', '우주', '로봇', '양자', '바이오', '기후', '소프트웨어', '디지털', '데이터', '연구', '기술']),
+         (10, ['인공지능', 'AI', '과학', '우주', '로봇', '양자', '바이오', '기후', '소프트웨어', '디지털', '데이터', '연구', '기술', '로켓', '발사', '위성', '탐사', '노벨', '천문', '화석', '유전자']),
          (6, ['축제', '체육', '스포츠', '관광', '여행', '문화'])]
 READER = [(7, ['청소년', '학생', '고등학생', '중고생', '학교', '교실', '청년', '대학생', '진로', '교육', '수업']),
           (5, ['무료', '누구나', '참가', '참여', '신청', '공모', '모집', '체험', '관람', '대회', '공개']),
@@ -272,6 +272,11 @@ def ask(model, source, title, two):
                          m='첫 문장은 무슨 일인지, 둘째 문장은 그 내용 가운데 하나를 쓴다. 문장 둘만 쓴다.' if two else '문장 하나만 쓴다.')
     body = json.dumps(dict(model=model, stream=False, options=dict(temperature=0, num_predict=220 if two else 140),
                            messages=[dict(role='system', content=sysm), dict(role='user', content=f'제목: {title}\n보도자료: {source[:1800]}')])).encode('utf-8')
+    r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:11434/api/chat', data=body, headers={'Content-Type': 'application/json'}), timeout=420)
+    return json.loads(r.read())['message']['content']
+def chat(model, sysm, user, n):
+    body = json.dumps(dict(model=model, stream=False, options=dict(temperature=0, num_predict=n),
+                           messages=[dict(role='system', content=sysm), dict(role='user', content=user)])).encode('utf-8')
     r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:11434/api/chat', data=body, headers={'Content-Type': 'application/json'}), timeout=420)
     return json.loads(r.read())['message']['content']
 PAST = r'(?:[했었았였됐렸혔졌왔냈났섰겼꿨췄]|하였|되었)'
@@ -376,6 +381,128 @@ def gather_art(day, week):
     a['img'] = f'img/{day.isoformat()}.jpg'; a.pop('src', None); a.pop('head', None); return a
 
 # ------------------------------------------------------------------ pieces of LITERA, different ones each week
+# ------------------------------------------------------------------ the week's news in the papers
+# The papers' feeds are read to see what several of them wrote about in the week: how many papers, on how many days.
+# That count is the measure of weight. Nothing of an article goes into the letter: a topic is given in the letter's own
+# short line (made of the words the headlines share) and by links to the papers' own pages.
+NEWS_OUT = re.compile('|'.join([
+    r'국회|의원|정당|민주당|국민의힘|혁신당|개혁신당|정의당|진보당|여야|총선|대선|선거|공천|탄핵|특검|청문회|대통령실|총리|장관 후보|내각|개헌|계엄',
+    r'검찰|경찰|구속|기소|재판|판결|선고|혐의|수사|체포|압수|고소|고발|징역|벌금|살인|살해|성폭력|성범죄|성추행|성매매|불법 촬영|마약|폭행|학대|사기|횡령|음주운전|숨져|숨진|사망|참사|추락|실종|시신',
+    r'전쟁|공습|미사일|포격|북한|김정은|트럼프|시진핑|푸틴|정상회담|제재|관세|휴전|쿠데타|테러|총격|난민',
+    r'주가|코스피|코스닥|증시|상장|공모주|부동산|아파트|분양|전세|금리|환율|비트코인|가상자산|실적|영업이익|매출|투자 유치|인수|합병',
+    r'열애|결혼|이혼|임신|출산|득남|득녀|다이어트|컴백|데뷔|아이돌|걸그룹|보이그룹|팬미팅|음원|차트|예능|시청률|근황|셀카|화보|공항패션|몸매|성형|논란|해명|사과문|하차|복귀|입대|전역|별세|부고|빈소',
+    r'감독 선임|선수|리그|우승|올림픽|월드컵|야구|축구|농구|배구|골프|홈런|득점|이적|FA',
+    r'날씨|기온|한파|폭설|폭염|장마|태풍|미세먼지|황사',
+    r'음악방송|일침|소신 발언|저격|폭로|심경|스캔들|결별|신임|회장에|취임|선임|임명|내정|추서|훈장|개인정보 유출|행운의|오늘의 운',
+    r'할인|특가|출시|이벤트|프로모션|쿠폰|오픈런|신제품|론칭|협찬|맛집|레시피|운세|띠별|별자리|로또|포토|화보|영상\]|인사\]|부고\]|사설|칼럼|기고|오피니언|시론|만평|TV조선|방송 예고']))
+HEAD_TAG = re.compile(r'^\s*(?:\[[^\]]{1,14}\]|\([^)]{1,10}\)|<[^>]{1,14}>|【[^】]{1,14}】)\s*|\s*(?:\[[^\]]{1,14}\]|\([^)]{1,10}\))\s*$')
+def clean_head(t):
+    t = html.unescape(re.sub(r'\s+', ' ', t or '')).strip()
+    for _ in range(3): t = HEAD_TAG.sub('', t).strip()
+    return t
+def tri(t): return {w[k:k + 3] for w in re.findall(r'[가-힣A-Za-z0-9]+', t) for k in range(len(w) - 2)}
+def near(a, b):                             # two headlines on the same thing: many shared letter pairs, and a shared run or two of three letters (a name)
+    s = len(a['g'] & b['g']) / max(1, min(len(a['g']), len(b['g'])))
+    return s >= 0.36 and len(a['r'] & b['r']) >= 2
+def press(today):                           # the week's headlines that may go into a count: [{t, url, when, paper, sec}]
+    feeds = (FIX.get('press') if FIX else None)
+    if feeds is None: feeds = json.load(open(os.path.join(ROOT, 'letter', 'sources.json'), encoding='utf-8')).get('press') or []
+    items, seen, papers = [], set(), set()
+    for f in feeds:
+        try:
+            raw = FIX['feeds'][f['feed']].encode('utf-8') if FIX else fetch(f['feed'], timeout=25, tries=2)[0]
+            got = parse_feed(raw)
+        except Exception as e: log('paper failed:', f['name'], f.get('sec', ''), repr(e)[:120]); continue
+        n = 0; undated = bool(got) and all(i['when'] is None for i in got) and len(got) <= 60
+        for i in got:
+            t = clean_head(i['t'])
+            when = i['when'] or (today if undated else None)         # (a feed without days holds the last day or two)
+            if when is None or not (0 <= (today - when).days <= 7) or i['url'] in seen or len(t) < 8: continue
+            if NEWS_OUT.search(t) or BANNED.search(t) or TITLED.search(t): continue
+            seen.add(i['url']); n += 1
+            items.append(dict(t=t, url=i['url'], when=when, paper=f['name'], sec=f.get('sec', ''), g=grams(t), r=tri(t)))
+        if n: papers.add(f['name'])
+        log('paper', f['name'], f.get('sec', ''), n, 'of', len(got))
+    return items, len(papers)
+def clusters(items):                        # the headlines in groups, each on one thing; kept when two papers or more are in it
+    cs = []
+    for i in sorted(items, key=lambda i: (i['when'], i['url'])):
+        best = None
+        for c in cs:
+            k = sum(near(i, j) for j in c)
+            if k and k * 2 >= len(c) and (best is None or k > best[0]): best = (k, c)
+        if best: best[1].append(i)
+        else: cs.append([i])
+    return [c for c in cs if len({j['paper'] for j in c}) >= 2]
+PNAMES = dict(interest='보도', lasting='지속', topic='주제', reader='독자', timing='시의')
+def press_score(c, today):
+    x = ' '.join(j['t'] for j in c); n = len({j['paper'] for j in c}); days = len({j['when'] for j in c})
+    m = [w for w, ws in TOPIC if has(x, ws)]
+    return dict(interest=min(35, 7 * n), lasting=min(10, 5 * (days - 1)), topic=min(25, round(max(m) * 1.6) + 2 * (len(m) - 1)) if m else 0,
+                reader=min(15, sum(w for w, ws in READER if has(x, ws))), timing=round(15 * max(0.0, 1 - (today - max(j['when'] for j in c)).days / 7)))
+PRESS_SYS = ("너는 고등학생이 만드는 잡지 '리테라'의 뉴스레터를 돕는다. 아래는 같은 일을 다룬 여러 신문의 기사 제목이다. 제목들이 함께 전하는 사실 하나를 "
+             "한 문장, 60자 이내로 쓴다. '~습니다'로 끝낸다. 제목에 있는 낱말만 쓰고, 제목에 없는 사실, 숫자, 평가를 더하지 않는다. "
+             "어느 한 제목을 그대로 옮기지 않는다. 따옴표, 말줄임표, 물음표, 사람의 직함을 쓰지 않는다. 문장 하나만 쓴다.")
+JOSA = re.compile(r'(?:으로|에서|에게|까지|부터|이라는|라는|이다|은|는|이|가|을|를|의|에|와|과|도|로|만)$')
+def press_words(c):                         # the words two papers or more put in their headlines, in the order of the first headline
+    per = {}
+    for j in c:
+        for w in set(re.findall(r'[가-힣A-Za-z0-9]{2,}', j['t'])):
+            w = JOSA.sub('', w) if len(w) > 2 else w
+            if len(w) >= 2: per.setdefault(w, set()).add(j['paper'])
+    keep = [w for w, ps in per.items() if len(ps) >= 2]
+    first = ' '.join(j['t'] for j in c)
+    keep.sort(key=lambda w: first.find(w)); out = []
+    for w in keep:
+        if not any(w in o or o in w for o in out): out.append(w)
+    return out[:5]
+def press_line(model, c):                   # -> (the letter's own line for the topic, was it the model's?)
+    heads = []
+    for j in c:
+        if j['paper'] not in {h[0] for h in heads}: heads.append((j['paper'], j['t']))
+    src = ' '.join(t for _, t in heads); why = ''
+    if model:
+        try:
+            got = chat(model, PRESS_SYS, '\n'.join('- ' + t for _, t in heads[:6]), 120)
+            s = re.sub(r'\s+', ' ', re.sub(r'(?s)<think>.*?</think>', '', got or '')).strip().strip('"“”\'‘’')
+            flat = re.sub(r'[\s,]', '', src); g = [w[k:k + 2] for w in re.findall(r'[가-힣]{2,}', s) for k in range(len(w) - 1)]
+            share = sum(x in flat for x in g) / len(g) if g else 0
+            if not (14 <= len(s) <= 80) or len(sents(s)) != 1: why = f'length {len(s)}'
+            elif not re.search(r'니다\.?$', s): why = 'not a sentence'
+            elif BANNED.search(s) or TITLED.search(s) or NEWS_OUT.search(s) or re.search(r'[?…"“”]|[A-Za-z]{14,}|[一-鿿]{3,}', s): why = 'a word or mark the letter does not use'
+            elif any(n.replace(',', '') not in flat for n in re.findall(r'\d[\d,]*', s)): why = 'a figure the headlines do not have'
+            elif share < 0.7: why = f'only {share:.0%} of its words are the headlines\''
+            elif any(len(grams(s) & grams(t)) / max(1, len(grams(t))) > 0.92 for _, t in heads): why = 'a headline as it stands'
+            else: return (s if s.endswith('.') else s + '.'), True
+        except Exception as e: why = 'the model failed: ' + repr(e)[:100]
+        log('  line not used:', heads[0][1][:30], '|', why)
+    return ' · '.join(press_words(c)), False
+def press_news(today, model, n=7):
+    items, papers = press(today)
+    if not items: return [], 0, 0
+    cs = clusters(items); log('headlines', len(items), 'from', papers, 'papers | topics two or more wrote of:', len(cs))
+    for c in cs: c[0]['sc'] = press_score(c, today)
+    cs = [c for c in cs if c[0]['sc']['topic'] > 0 or len({j['paper'] for j in c}) >= 4]
+    cs.sort(key=lambda c: (-sum(c[0]['sc'].values()), -max(j['when'] for j in c).toordinal()))
+    out = []
+    for c in cs:
+        if len(out) >= n: break
+        links, got = [], set()
+        for j in sorted(c, key=lambda j: (-j['when'].toordinal(), j['paper'])):
+            if j['paper'] not in got: got.add(j['paper']); links.append(dict(p=j['paper'], u=j['url']))
+        line, ai = press_line(model, c)
+        if not line: continue
+        sc = c[0]['sc']; log(f"  {sum(sc.values()):3d}  " + ' '.join(f'{PNAMES[k]} {v}' for k, v in sc.items()) + f' | {len(got)}곳 | {line[:50]}')
+        out.append(dict(line=line, ai=ai, n=len(got), d=max(j['when'] for j in c).isoformat(), links=links[:4], sc=dict(sc, total=sum(sc.values()))))
+    return out, len(cs), papers
+def week_book(today):                         # the piece on a book that comes out this week (written ahead; kept in shelf/stock.json)
+    try: stock = json.load(open(os.path.join(ROOT, 'shelf', 'stock.json'), encoding='utf-8'))
+    except Exception: return None
+    due = [e for e in stock if 0 <= (today - datetime.date.fromisoformat(e['at'])).days <= 7]
+    if not due: return None
+    e = max(due, key=lambda e: e['at'])
+    return dict(id=e['id'], t=e['t'], w=e.get('w', ''), q=e.get('q', ''), x=e.get('x', ''), url=BASE + 'shelf/p/?id=' + e['id'])
+
 def gather_picks(week):
     fs = sorted(glob.glob(os.path.join(ROOT, 'idx.*.json')), key=os.path.getmtime)
     if not fs: return []
@@ -398,11 +525,11 @@ def main():
     lp = os.path.join(OUT, day.isoformat() + '.json')
     try: old = json.load(open(lp, encoding='utf-8'))
     except Exception: old = {}
-    kept = bool(old.get('news')) and os.environ.get('LETTER_EVENT') == 'schedule' and '--force' not in sys.argv
+    kept = bool(old.get('news') or old.get('press')) and os.environ.get('LETTER_EVENT') == 'schedule' and '--force' not in sys.argv
     if '--need' in sys.argv: return 1 if kept else 0            # (for the job: is there a letter to make?)
     if kept: log('this week\'s letter is already there (made', old.get('made'), '): kept'); return 0
 
-    pool = gather(today); cands = rank(pool, today); model = ollama_model() if cands else None; log('candidates', len(cands), 'of', len(pool), '| model:', model)
+    pool = gather(today); cands = rank(pool, today); model = ollama_model(); log('candidates', len(cands), 'of', len(pool), '| model:', model)
     for n, i in enumerate(cands[:10]):      # the ten highest are read; what they say settles the order
         if FIX or len(i['desc']) >= 80: i['lic'], i['body'] = 1, i['desc']
         else:
@@ -458,21 +585,30 @@ def main():
         try: art = gather_art(day, week)
         except Exception as e: log('picture failed:', repr(e)[:160])
     picks = gather_picks(week)
-    if sum(map(bool, (art, rows, picks))) < sum(map(bool, (old.get('art'), old.get('news'), old.get('picks') or old.get('pick')))):
+    news2, topics, papers = [], 0, 0
+    try: news2, topics, papers = press_news(today, model)
+    except Exception as e: log('papers failed:', repr(e)[:200])
+    if not news2 and old.get('press'): news2 = old['press']; log('kept the news the letter already had')
+    book = week_book(today) or old.get('book')
+    if sum(map(bool, (art, rows or news2, picks))) < sum(map(bool, (old.get('art'), old.get('news') or old.get('press'), old.get('picks') or old.get('pick')))):
         log('kept the earlier letter for this week (this run had less: news', len(rows), ', picture', bool(art), ')')
         open(os.path.join(OUT, 'last-run.txt'), 'w', encoding='utf-8').write('\n'.join(LOG) + '\n'); return 0
-    parts = (['그림 1점'] if art else []) + ([f'소식 {len(rows) + len(more)}건'] if rows else []) + ([f'일정 {len(dates)}건'] if dates else []) + ([f'리테라 글 {len(picks)}편'] if picks else [])
+    parts = (['그림 1점'] if art else []) + ([f'뉴스 {len(news2)}건'] if news2 else []) + ([f'공공 소식 {len(rows) + len(more)}건'] if rows else []) + ([f'일정 {len(dates)}건'] if dates else []) + (['책 1권'] if book else []) + ([f'리테라 글 {len(picks)}편'] if picks else [])
     if not parts: log('nothing to send'); return 1
     srcs = sorted({r['src'] for r in rows + more + dates})
     fine = []
+    if news2:
+        fine.append(f'뉴스는 한 주 동안 신문·통신 {papers}곳의 문화·과학 면에서 두 곳 이상이 함께 다룬 일' + (f' {topics}건' if topics else '') + ' 가운데, 다룬 곳의 수·이어진 날수·주제·독자·시의로 100점 만점의 점수를 매겨 골랐습니다. '
+                    '기사 내용은 싣지 않고, 각 신문의 기사로 가는 링크만 둡니다.')
+        if any(x.get('ai') for x in news2): fine.append(f'뉴스 항목의 한 줄은 공개 AI 모델({model})이 기사 제목들에 함께 나온 낱말로 썼습니다.')
     if rows:
-        fine.append('소식은 ' + ', '.join(srcs) + '의 보도자료와 공지에서 골랐습니다(' + ('공공누리 ' + '·'.join(f'{x}유형' for x in sorted(lics)) + ', ' if lics and not FIX else '') + '출처 표시).')
-        fine.append('한 주 동안 나온 ' + str(len(cands)) + '건에 주제·독자·시의·규모·관심도·구체성 여섯 기준으로 100점 만점의 점수를 매겨 높은 순으로 실었습니다.')
-    if by_ai: fine.append(f'요약 {by_ai}건은 공개 AI 모델({model})이 보도자료 첫머리를 바탕으로 썼습니다. 정확한 내용은 원문에서 확인해 주십시오.')
+        fine.append('공공 소식은 ' + ', '.join(srcs) + '의 보도자료와 공지에서 골랐습니다(' + ('공공누리 ' + '·'.join(f'{x}유형' for x in sorted(lics)) + ', ' if lics and not FIX else '') + '출처 표시).')
+        fine.append('공공 소식은 한 주 동안 나온 ' + str(len(cands)) + '건에 주제·독자·시의·규모·관심도·구체성 여섯 기준으로 100점 만점의 점수를 매겨 높은 순으로 실었습니다.')
+    if by_ai: fine.append(f'공공 소식의 요약 {by_ai}건은 공개 AI 모델({model})이 보도자료 첫머리를 바탕으로 썼습니다. 정확한 내용은 원문에서 확인해 주십시오.')
     if any(r['s'] and not r['ai'] for r in rows): fine.append(('그 밖의 설명은' if by_ai else '소식 아래의 설명은') + ' 보도자료의 첫 문장입니다.')
     if art: fine.append('그림은 미술관이 공개 이용을 허락한(CC0) 소장품입니다.')
-    it = dict(d=day.isoformat(), title=week_title(day), hello=', '.join(parts) + '.', art=art, news=rows, more=more, dates=dates, num=num, picks=picks,
-              pick=picks[0] if picks else None, fine=' '.join(fine), made=now.isoformat(timespec='seconds'), model=model if by_ai else None, pool=len(cands))
+    it = dict(d=day.isoformat(), title=week_title(day), hello=', '.join(parts) + '.', art=art, press=news2, book=book, news=rows, more=more, dates=dates, num=num, picks=picks,
+              pick=picks[0] if picks else None, fine=' '.join(fine), made=now.isoformat(timespec='seconds'), model=model if (by_ai or any(x.get('ai') for x in news2)) else None, pool=len(cands))
     json.dump(it, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     ip = os.path.join(OUT, 'index.json')
     index = json.load(open(ip, encoding='utf-8')) if os.path.exists(ip) else []
@@ -484,7 +620,7 @@ def main():
     for x in index[:20]:
         try: e = json.load(open(os.path.join(OUT, x['d'] + '.json'), encoding='utf-8'))
         except Exception: continue
-        body = e.get('hello', '') + ''.join(f"\n· {n['t']}" for n in e.get('news') or []) + ''.join(f"\n· {p['t']}" for p in (e.get('picks') or ([e['pick']] if e.get('pick') else [])))
+        body = e.get('hello', '') + ''.join(f"\n· {n['line']}" for n in e.get('press') or []) + ''.join(f"\n· {n['t']}" for n in e.get('news') or []) + ''.join(f"\n· {p['t']}" for p in (e.get('picks') or ([e['pick']] if e.get('pick') else [])))
         ents.append(f"<entry><title>{esc(e['title'])}</title><link href=\"{BASE}letter/?d={e['d']}\"/><id>{BASE}letter/?d={e['d']}</id>"
                     f"<updated>{esc(e.get('made') or e['d'] + 'T07:00:00+09:00')}</updated><summary>{esc(body)}</summary></entry>")
     open(os.path.join(OUT, 'feed.xml'), 'w', encoding='utf-8').write(
@@ -492,7 +628,7 @@ def main():
         f'<link href="{BASE}letter/"/><link rel="self" href="{BASE}letter/data/feed.xml"/><id>{BASE}letter/</id>'
         f'<updated>{now.isoformat(timespec="seconds")}</updated><author><name>LITERA</name></author>\n' + '\n'.join(ents) + '\n</feed>\n')
     open(os.path.join(OUT, 'last-run.txt'), 'w', encoding='utf-8').write(
-        '\n'.join(LOG + [f'news {len(rows)} (by the model {by_ai}), more {len(more)}, dates {len(dates)}, figure {bool(num)}, picture {bool(art)}, pieces {len(picks)}']) + '\n')
+        '\n'.join(LOG + [f'papers news {len(news2)}, book {bool(book)}, news {len(rows)} (by the model {by_ai}), more {len(more)}, dates {len(dates)}, figure {bool(num)}, picture {bool(art)}, pieces {len(picks)}']) + '\n')
     log('wrote', it['d'], '|', it['title'], '| news', len(rows), 'by model', by_ai, '| more', len(more), '| dates', len(dates), '| picture', bool(art), '| pieces', len(picks))
     return 0
 

@@ -73,6 +73,11 @@ function FirebaseAPI(fb){
       for(const k in f) o[k]=f[k].stringValue??f[k].booleanValue??(f[k].timestampValue?Date.parse(f[k].timestampValue):null); out.push(o); }
     return out;
   }
+  const plain=d=>{ const f=d.fields||{}, o={id:d.name.split('/').pop()}; for(const k in f) o[k]=f[k].stringValue??f[k].booleanValue??(f[k].timestampValue?Date.parse(f[k].timestampValue):null); return o; };
+  async function open_(q){                              // a query anyone may run (no sign-in): what the rules let everyone read
+    const j=await call(FS.slice(0,-1)+':runQuery'+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:q})});
+    return (Array.isArray(j)?j:[]).filter(r=>r.document).map(r=>plain(r.document));
+  }
   const eq=(col,field,v,n)=>({from:[{collectionId:col}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:str(v)}},limit:n||500});
   const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
   const soft=async f=>{ try{ return await f(); }catch(e){ if(e.code!=='PERMISSION_DENIED'&&e.code!=='NOT_FOUND') throw e; } };
@@ -99,6 +104,8 @@ function FirebaseAPI(fb){
     async forget(s){                                    // everything of the account: its comments and bookmarks first (they need the rest to be found)
       await soft(async()=>{ for(const c of await query(s,eq('comments','uid',s.uid))) await del(s,'comments/'+c.id); });
       await soft(()=>del(s,'marks/'+s.uid)); await soft(()=>del(s,'subs/'+s.uid));
+      await soft(async()=>{ for(const x of await query(s,eq('posts','uid',s.uid))) if(x.st!=='pub'&&x.st!=='gone') await del(s,'posts/'+x.id); });   // (pieces that are out stay: they carry no name)
+      await soft(()=>del(s,'roles/'+s.uid));
       await del(s,'passes/'+s.uid); await del(s,'grants/'+s.uid); await del(s,'users/'+s.uid); },
     // bookmarks (the account's own), comments under a piece, reports of a comment
     async marks(s){ try{ const j=await call(FS+'marks/'+s.uid,{headers:auth(s)}); const v=j.fields&&j.fields.ids&&j.fields.ids.arrayValue&&j.fields.ids.arrayValue.values; return (v||[]).map(x=>x.stringValue); }
@@ -120,7 +127,35 @@ function FirebaseAPI(fb){
     async subToken(uid,t,what){ const k=what==='ok'?'ok':'off';
       await call(FS+'subs/'+encodeURIComponent(uid)+'?updateMask.fieldPaths='+k+'&updateMask.fieldPaths=c&currentDocument.exists=true&key='+encodeURIComponent(fb.apiKey),
                  {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{[k]:{booleanValue:true},c:str(t)}})}); },
-    // the editors' page
+    // roles (the chief editor gives them), the shelf's pieces, the line of notice
+    async role(s){ if(await this.isAdmin(s)) return 'chief';
+      try{ const j=await call(FS+'roles/'+s.uid,{headers:auth(s)}); const r=j.fields&&j.fields.r&&j.fields.r.stringValue; return r==='editor'||r==='writer'?r:''; }
+      catch(e){ if(e.code==='NOT_FOUND'||e.code==='PERMISSION_DENIED') return ''; throw e; } },
+    roles:s=>list(s,'roles'),
+    async setRole(s,uid,r){ await write(s,'roles/'+uid,{r:str(r),by:str(s.uid)}); },
+    delRole:(s,uid)=>del(s,'roles/'+uid),
+    newId:rid,
+    async pubPosts(){ const j=await call(FS+'shelf'+K+'&pageSize=300',{}); return (j.documents||[]).map(plain); },      // what is out: anyone may read it (no account in it)
+    myPosts:s=>query(s,eq('posts','uid',s.uid)),
+    allPosts:s=>list(s,'posts'),
+    async post(s,id){ try{ return plain(await call(FS+'posts/'+encodeURIComponent(id),{headers:auth(s)})); }catch(e){ if(e.code==='NOT_FOUND'||e.code==='PERMISSION_DENIED') return null; throw e; } },
+    async savePost(s,id,d,isNew,was){                  // 'up' (and 'at' on a new one) are set to the server's time: the rules look at them.
+      const f={t:str(d.t),b:str(d.b),w:str(d.w||''),k:str(d.k),by:str(d.by||''),st:str(d.st)};       // was: the state before (pub or gone: its copy on the shelf goes when it is no longer out)
+      if(d.note!=null) f.note=str(d.note); if(d.pa) f.pa={timestampValue:new Date(d.pa).toISOString()}; if(d.ed) f.ed=str(d.ed);
+      if(isNew){ f.uid=str(s.uid); f.who=str(s.email); }
+      const w={update:{name:ROOT+'/posts/'+id,fields:f},updateTransforms:[{fieldPath:'up',setToServerValue:'REQUEST_TIME'}]};
+      if(isNew){ w.updateTransforms.push({fieldPath:'at',setToServerValue:'REQUEST_TIME'}); w.currentDocument={exists:false}; }
+      else { w.updateMask={fieldPaths:Object.keys(f)}; w.currentDocument={exists:true}; }
+      const ws=[w], out=d.st==='pub'||d.st==='gone';
+      if(out) ws.push({update:{name:ROOT+'/shelf/'+id,fields:{t:f.t,b:f.b,w:f.w,k:f.k,by:f.by,st:f.st,pa:{timestampValue:new Date(d.pa||Date.now()).toISOString()}}},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]});
+      else if(was==='pub'||was==='gone') ws.push({delete:ROOT+'/shelf/'+id});
+      await call(FS.slice(0,-1)+':commit',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},auth(s)),body:JSON.stringify({writes:ws})});
+    },
+    async delPost(s,id,out){ const ws=[{delete:ROOT+'/posts/'+id}]; if(out) ws.push({delete:ROOT+'/shelf/'+id});      // (out: its copy on the shelf too; only the editors may)
+      await call(FS.slice(0,-1)+':commit',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},auth(s)),body:JSON.stringify({writes:ws})}); },
+    async notice(){ try{ const n=plain(await call(FS+'site/notice'+K,{})); return {t:n.t||'',u:n.u||''}; }catch(e){ if(e.code==='NOT_FOUND'||e.code==='PERMISSION_DENIED') return null; throw e; } },
+    async setNotice(s,t,u){ await write(s,'site/notice',{t:str(t),u:str(u||'')}); },
+    // the chief editor's page
     async newCode(s,code){ return write(s,'codes/'+code,{by:str(s.uid)},true); },
     codes:s=>list(s,'codes'), delCode:(s,c)=>del(s,'codes/'+c),
     users:s=>list(s,'users'), grants:s=>list(s,'grants'),
@@ -151,7 +186,7 @@ const say=e=>MSG[e&&e.code]||('잠시 뒤 다시 시도하십시오. ('+((e&&e.c
 const S={
   get(){ try{ return JSON.parse(LS.get('litera.auth')||'null'); }catch(e){ return null; } },
   set(s){ LS.set('litera.auth',JSON.stringify(s)); },
-  clear(){ LS.del('litera.auth'); KEY.del(); try{ sessionStorage.removeItem('litera.k2'); }catch(e){} }
+  clear(){ LS.del('litera.auth'); KEY.del(); try{ sessionStorage.removeItem('litera.k2'); sessionStorage.removeItem('litera.role'); }catch(e){} }
 };
 async function fresh(){
   let s=S.get(); if(!s||!API) return null;
@@ -176,7 +211,7 @@ async function autoPass(){                             // editors and allowed ac
   if(hasKey()) return true;                            // anyone else gives a code at each visit (even just after giving one in another tab)
   if(!window.crypto||!crypto.subtle) return false;
   const s=await fresh(); if(!s) return false;
-  try{ if(!(await API.hasGrant(s))&&!(await API.isAdmin(s))) return false; return await takeKey(s); }catch(e){ return false; }
+  try{ if(!(await API.hasGrant(s))&&!(await myRole())) return false; return await takeKey(s); }catch(e){ return false; }
 }
 async function unlock(code){                           // a reading code -> the key, for this visit
   if(!window.crypto||!crypto.subtle) throw err('NO_CRYPTO');
@@ -254,13 +289,15 @@ function el(tag,attrs,...kids){
 }
 function busy(btn,on,label){ if(!btn) return; if(on){ btn.dataset.l=btn.textContent; btn.disabled=true; btn.textContent=label||'처리 중…'; } else { btn.disabled=false; if(btn.dataset.l) btn.textContent=btn.dataset.l; } }
 function msg(box,text,kind){ if(!box) return; box.textContent=text||''; box.className='msg'+(kind?' '+kind:''); }
-const NEXT=/^(home|read|a\/[\w-]+|issues\/\d+|issues\/\d+\/[\w-]+|issues|join|admin|saved|letter|search)$/;
+const NEXT=/^(home|read|a\/[\w-]+|issues\/\d+|issues\/\d+\/[\w-]+|issues|join|admin|saved|letter|search|shelf|desk|board)$/;
 function nextURL(n){ return n==='home'?P:(n&&NEXT.test(n)?P+n+'/':null); }
 function accountURL(next,tab){ const q=new URLSearchParams(); if(tab) q.set('tab',tab); if(next) q.set('next',next); const t=q.toString(); return P+'account/'+(t?'?'+t:''); }
 const mmss=ms=>{ ms=Math.max(0,ms); const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 
 function bar(){
   const a=$('.acct'); if(a){ const s=S.get(); a.textContent=s?'계정':'로그인'; a.classList.toggle('in',!!s); a.href=P+'account/'; }
+  if(S.get()) staffLinks(); else { ROLEP=null; for(const x of $$('.top nav .staff')) x.remove(); }
+  const g=$('.top a.ic'); if(g&&!g.dataset.on){ g.dataset.on=1; g.addEventListener('click',e=>{ if($('#q')||e.ctrlKey||e.metaKey||e.shiftKey) return; e.preventDefault(); quickSearch(); }); }
   const top=$('.top'), stage=$('.stage');
   if(top&&stage&&!top.dataset.on){ top.dataset.on=1; const f=()=>top.classList.toggle('over',scrollY<stage.offsetHeight-76&&!$('.top nav').classList.contains('open'));
     f(); addEventListener('scroll',f,{passive:true}); addEventListener('resize',f); top.addEventListener('click',()=>setTimeout(f,0)); }
@@ -546,7 +583,8 @@ function account(){
     const subline=el('span'); parts.push(el('p',{class:'small mt'},el('a',{href:P+'saved/',class:'linkbtn',text:'책갈피'}),subline));
     mailOn().then(async m=>{ if(!m.on||!API.sub) return; let u=null; try{ u=await API.sub(s); }catch(e){ return; }
       subline.replaceChildren(' · ',el('a',{href:P+'letter/#sub',class:'linkbtn',text:u&&!u.off?(u.ok?'뉴스레터 메일: '+(u.day==='mon'?'월요일':'일요일'):'뉴스레터 메일: 확인 대기'):'뉴스레터 메일 구독'})); });
-    try{ if(await API.isAdmin(s)) parts.push(el('div',{class:'done mt'},'편집부 계정. ',el('a',{href:P+'admin/',class:'linkbtn',text:'코드·권한·댓글 관리'}))); }catch(e){}
+    try{ ROLEP=null; const r=await myRole(); if(r) parts.push(el('div',{class:'done mt'},ROLE[r]+' 계정. ',el('a',{href:P+'desk/',class:'linkbtn',text:'집필실'}),
+      can.edit(r)?' · ':null,can.edit(r)?el('a',{href:P+'board/',class:'linkbtn',text:'편집부'}):null,can.chief(r)?' · ':null,can.chief(r)?el('a',{href:P+'admin/',class:'linkbtn',text:'편집장실'}):null)); staffLinks(); }catch(e){}
     const out=el('button',{class:'btn l',type:'button',text:'로그아웃',on:{click:()=>{ S.clear(); bar(); q.delete('tab'); render(); }}});
     const pw=el('button',{class:'linkbtn',type:'button',text:'비밀번호 변경',on:{click:()=>root.querySelector('.danger').replaceChildren(changePw(s,box))}});
     const del=el('button',{class:'linkbtn',type:'button',text:'계정 삭제',on:{click:()=>confirmDelete()}});
@@ -577,7 +615,7 @@ function admin(){
     let s=null; try{ s=await fresh(); }catch(e){}
     if(!s){ location.href=accountURL('admin'); return; }
     let ok=false; try{ ok=await API.isAdmin(s); }catch(e){}
-    if(!ok){ root.replaceChildren(el('p',{class:'done',text:'편집부 전용.'}),el('p',{class:'small mt'},'편집부 계정 등록: Firebase 콘솔 admins 컬렉션에 이 계정 번호로 문서 생성: ',el('code',{text:s.uid}))); return; }
+    if(!ok){ root.replaceChildren(el('p',{class:'done',text:'편집장 전용.'}),el('p',{class:'small mt'},'편집장 계정 등록: Firebase 콘솔 admins 컬렉션에 이 계정 번호로 문서 생성: ',el('code',{text:s.uid}))); return; }
     const big=el('p',{class:'bigcode','aria-live':'polite'}), left=el('p',{class:'left'}), cbox=el('p',{class:'msg','aria-live':'polite'});
     const make=el('button',{class:'btn k',type:'button',text:'코드 발급'});
     const live=el('ul',{class:'codes'});
@@ -620,52 +658,47 @@ function admin(){
 
     // permissions
     const filter=el('input',{type:'search',placeholder:'아이디 검색',class:'find','aria-label':'아이디 검색'});
-    const tbl=el('tbody'), pbox=el('p',{class:'msg','aria-live':'polite'});
-    let users=[], grants=new Set();
+    const tbl=el('tbody'), pbox=el('p',{class:'msg','aria-live':'polite'}), sum=el('p',{class:'small'});
+    let users=[], grants=new Set(), roles={};
     function rows(){
       const f=filter.value.trim().toLowerCase();
       tbl.replaceChildren(...users.filter(u=>!f||idOf(u.email).includes(f)).map(u=>{
         const on=grants.has(u.id);
-        if(u.id===s.uid) return el('tr',{},el('td',{text:idOf(u.email)}),el('td',{text:u.at?new Date(u.at).toLocaleDateString('ko-KR'):''}),el('td',{text:'편집부(이 계정)'}),el('td',{}));
+        if(u.id===s.uid) return el('tr',{},el('td',{text:idOf(u.email)}),el('td',{text:u.at?new Date(u.at).toLocaleDateString('ko-KR'):''}),el('td',{text:'편집장(이 계정)'}),el('td',{text:'상시 열람'}),el('td',{}));
         const b=el('button',{class:'btn '+(on?'l':'k')+' sm',type:'button',text:on?'권한 회수':'권한 부여'});
         b.onclick=async()=>{ busy(b,true); try{ const t=await fresh(); if(on) await API.revoke(t,u.id); else await API.grant(t,u.id);
           on?grants.delete(u.id):grants.add(u.id); msg(pbox,idOf(u.email||u.id)+(on?': 권한 회수.':': 권한 부여.'),'ok'); rows(); }
           catch(x){ busy(b,false); msg(pbox,say(x),'err'); } };
-        return el('tr',{},el('td',{text:idOf(u.email)||'(아이디 없음)'}),el('td',{text:u.at?new Date(u.at).toLocaleDateString('ko-KR'):''}),
-                  el('td',{text:on?'상시 열람':'코드 필요'}),el('td',{},b));
+        const sel=el('select',{'aria-label':idOf(u.email)+' 역할'},...[['','독자'],['writer','집필원'],['editor','편집원']].map(([v,t])=>el('option',{value:v,selected:(roles[u.id]||'')===v,text:t})));
+        sel.onchange=async()=>{ sel.disabled=true; const v=sel.value;
+          try{ const t=await fresh(); if(v) await API.setRole(t,u.id,v); else await API.delRole(t,u.id); if(v) roles[u.id]=v; else delete roles[u.id]; msg(pbox,idOf(u.email||u.id)+': '+(v?ROLE[v]:'독자')+'.','ok'); rows(); }
+          catch(x){ sel.disabled=false; sel.value=roles[u.id]||''; msg(pbox,x.code==='PERMISSION_DENIED'?'역할 규칙 미게시(Firestore 규칙 게시 필요).':say(x),'err'); } };
+        return el('tr',{},el('td',{text:idOf(u.email)||'(아이디 없음)'}),el('td',{text:u.at?new Date(u.at).toLocaleDateString('ko-KR'):''}),el('td',{},sel),
+                  el('td',{text:roles[u.id]?'상시 열람(역할)':on?'상시 열람':'코드 필요'}),el('td',{},roles[u.id]?null:b));
       }));
     }
     async function loadUsers(){
-      const t=await fresh(); const [u,g]=await Promise.all([API.users(t),API.grants(t)]);
-      users=u.sort((a,b)=>(b.at||0)-(a.at||0)); grants=new Set(g.map(x=>x.id)); rows();
+      const t=await fresh(); const [u,g,ro]=await Promise.all([API.users(t),API.grants(t),API.roles?API.roles(t).catch(()=>[]):[]]);
+      users=u.sort((a,b)=>(b.at||0)-(a.at||0)); grants=new Set(g.map(x=>x.id)); roles={}; for(const x of ro) roles[x.id]=x.r; rows();
+      const c=k=>Object.values(roles).filter(x=>x===k).length; sum.textContent='회원 '+users.length+' · 집필원 '+c('writer')+' · 편집원 '+c('editor');
     }
     filter.oninput=rows;
     root.replaceChildren(
       el('section',{class:'adm'},el('h2',{text:'열람 코드'}),
         el('p',{class:'small',text:'무작위 코드. 발급 후 5분간 유효하며 여러 명이 함께 쓸 수 있습니다. 만료·폐기 뒤에도 이미 연 창은 닫을 때까지 열려 있습니다.'}),
         make,nowBox,cbox,el('h3',{text:'유효한 코드'}),live),
-      el('section',{class:'adm'},el('h2',{text:'열람 권한'}),
-        el('p',{class:'small',text:'권한을 받은 계정은 코드 없이 열람합니다. 가입순.'}),
-        filter,el('table',{class:'users'},el('thead',{},el('tr',{},el('th',{text:'아이디'}),el('th',{text:'가입'}),el('th',{text:'열람'}),el('th',{}))),tbl),pbox));
+      el('section',{class:'adm'},el('h2',{text:'회원·역할'}),
+        el('p',{class:'small',text:'집필원은 글을 쓰고 제출, 편집원은 검토·발행·댓글 관리. 역할이나 열람 권한이 있는 계정은 코드 없이 열람합니다. 가입순.'}),sum,
+        filter,el('div',{class:'scroll'},el('table',{class:'users'},el('thead',{},el('tr',{},el('th',{text:'아이디'}),el('th',{text:'가입'}),el('th',{text:'역할'}),el('th',{text:'열람'}),el('th',{}))),tbl)),pbox));
     try{ await Promise.all([loadCodes(),loadUsers()]); }catch(x){ msg(pbox,'목록 수신 실패. '+say(x),'err'); }
-    // comments: the latest hundred, reported ones first
-    const mod=el('ul',{class:'modlist'}), mbox=el('p',{class:'msg','aria-live':'polite'});
-    const sec=el('section',{class:'adm'},el('h2',{text:'댓글'}),el('p',{class:'small',text:'최근 100건. 신고된 댓글 우선. 삭제는 복구할 수 없습니다.'}),mod,mbox); root.append(sec);
-    async function loadComments(){
-      if(!API.recentComments){ return; }
-      let cs, fl; try{ const t=await fresh(); [cs,fl]=await Promise.all([API.recentComments(t),API.flags(t)]); }
-      catch(x){ msg(mbox,x.code==='PERMISSION_DENIED'?'댓글 규칙 미게시(Firestore 규칙 게시 필요).':'댓글 수신 실패. '+say(x),'err'); return; }
-      const flagged=new Set(fl.map(f=>f.id)); let titles={}; try{ for(const p of await getIdx()) titles[p.id]=p.t; }catch(e){}
-      cs.sort((a,b)=>(flagged.has(b.id)-flagged.has(a.id))||((b.at||0)-(a.at||0)));
-      mod.replaceChildren(...cs.map(c=>{
-        const rm=el('button',{class:'btn l sm',type:'button',text:'삭제'}), keep=flagged.has(c.id)?el('button',{class:'btn l sm',type:'button',text:'신고 종결'}):null;
-        rm.onclick=async()=>{ busy(rm,true); try{ const t=await fresh(); await API.delComment(t,c.id); if(flagged.has(c.id)) await API.delFlag(t,c.id).catch(()=>{}); await loadComments(); msg(mbox,'삭제 완료.','ok'); }catch(x){ busy(rm,false); msg(mbox,say(x),'err'); } };
-        if(keep) keep.onclick=async()=>{ busy(keep,true); try{ await API.delFlag(await fresh(),c.id); await loadComments(); }catch(x){ busy(keep,false); msg(mbox,say(x),'err'); } };
-        return el('li',{},el('div',{},el('div',{class:'m'},el('b',{text:idOf(c.who)}),' · ',c.at?when(c.at):'',' · ',el('a',{href:P+'a/'+c.a+'/',class:'linkbtn',text:titles[c.a]||c.a}),flagged.has(c.id)?el('span',{class:'fl',text:'신고됨'}):null),el('p',{text:c.t||''})),
-                  el('div',{class:'btns'},keep,rm));
-      }));
-    }
-    loadComments();
+    // the line of notice, and the way to the editors' room
+    const nt=el('input',{type:'text',maxlength:'120',placeholder:'공지 한 줄(비우면 내림)','aria-label':'공지'}), nu=el('input',{type:'text',maxlength:'200',placeholder:'누르면 갈 주소(선택)','aria-label':'공지 주소'});
+    const nb=el('button',{class:'btn k',type:'button',text:'공지 저장'}), nbox=el('p',{class:'msg','aria-live':'polite'});
+    if(API.notice){ API.notice().then(n=>{ if(n){ nt.value=n.t||''; nu.value=n.u||''; } }).catch(()=>{});
+      nb.onclick=async()=>{ busy(nb,true); try{ await API.setNotice(await fresh(),nt.value.trim(),nu.value.trim()); try{ sessionStorage.removeItem('litera.notice'); sessionStorage.removeItem('litera.notice.x'); }catch(e){} msg(nbox,nt.value.trim()?'공지 게시.':'공지 내림.','ok'); }
+        catch(x){ msg(nbox,x.code==='PERMISSION_DENIED'?'공지 규칙 미게시(Firestore 규칙 게시 필요).':say(x),'err'); } finally{ busy(nb,false); } };
+      root.append(el('section',{class:'adm'},el('h2',{text:'공지'}),el('p',{class:'small',text:'모든 쪽 위에 한 줄로 보입니다.'}),nt,nu,el('div',{class:'btns mt'},nb),nbox)); }
+    root.append(el('p',{class:'small mt'},'글·댓글 관리: ',el('a',{class:'linkbtn',href:P+'board/',text:'편집부'}),' · ',el('a',{class:'linkbtn',href:P+'desk/',text:'집필실'})));
   })();
 }
 
@@ -755,10 +788,12 @@ async function home(){
   const rec=$('#recent');
   if(rec&&all&&hist.length>1){ const by={}; for(const p of all) by[p.id]=p; const ps=hist.slice(0,4).map(h=>by[h.id]).filter(Boolean);
     if(ps.length){ $('#recentl').replaceChildren(...ps.map(p=>row(p))); $('#readn').textContent=all.length+'편 중 '+Seen.ids().filter(i=>by[i]).length+'편 열람'; rec.hidden=false; } }
+  const sb=$('#shelfbox');
+  if(sb){ try{ const L=await shelf(); if(L.length) sb.replaceChildren(...L.slice(0,4).map(srow)); else sb.replaceChildren(el('li',{class:'small',text:'준비 중.'})); }catch(e){} }
   const lc=$('#lcard');
   if(lc){ try{ const L=await letters(); if(L.length){ const it=await letterOf(L[0].d);
       lc.replaceChildren(el('p',{class:'d',text:dots(it.d)}),el('h3',{},el('a',{class:'hl',href:P+'letter/?d='+it.d,text:it.title})),
-        el('ul',{},...(it.news||[]).slice(0,3).map(n=>el('li',{text:n.t}))),el('a',{class:'btn l',href:P+'letter/?d='+it.d,text:'읽기'})); }
+        el('ul',{},...((it.press&&it.press.length?it.press.map(n=>n.line):(it.news||[]).map(n=>n.t)).slice(0,4).map(t=>el('li',{text:t})))),el('a',{class:'btn l',href:P+'letter/?d='+it.d,text:'읽기'})); }
       else lc.replaceChildren(el('p',{class:'small',text:'첫 호 준비 중.'})); }catch(e){} }
 }
 
@@ -866,7 +901,11 @@ async function letter(){
       parts.push(el('section',{},el('h3',{text:'그림'}),el('figure',{},el('img',{src:P+'letter/data/'+a.img,alt:a.title||'',loading:'lazy'}),
         el('figcaption',{},[a.artist,a.title,a.date].filter(Boolean).join(', ')+'. '+(a.facts?a.facts+'. ':'')+(a.credit||''),a.url?' ':null,a.url?ext(a.url,'소장처','lnk'):null)))); }
     const meta=n=>[n.src,dots(n.d),n.when?'일정 '+n.when:null,n.ai?'AI 요약':null].filter(Boolean).join(' · ');
-    if(it.news&&it.news.length) parts.push(el('section',{},el('h3',{text:'소식'}),el('ul',{class:'news'},...it.news.map((n,i)=>el('li',{class:i?null:'lead'},
+    if(it.press&&it.press.length) parts.push(el('section',{},el('h3',{text:'뉴스'}),el('ul',{class:'press'},...it.press.map(n=>el('li',{},el('p',{class:'pl',text:n.line}),
+        el('p',{class:'src'},n.n+'곳 보도 · ',...n.links.flatMap((l,i)=>[i?' · ':null,ext(l.u,l.p,'lnk')]),n.ai?' · AI 정리':null))))));
+    if(it.book) parts.push(el('section',{class:'bookpk'},el('h3',{text:'책'}),el('h4',{},el('a',{class:'hl dyn',href:postURL(it.book.id),text:it.book.t})),el('p',{class:'src',text:it.book.w||''}),
+        it.book.q?el('blockquote',{},el('p',{text:it.book.q})):null,el('p',{text:it.book.x||''}),el('a',{class:'btn l',href:postURL(it.book.id),text:'계속 읽기'})));
+    if(it.news&&it.news.length) parts.push(el('section',{},el('h3',{text:'공공 소식'}),el('ul',{class:'news'},...it.news.map((n,i)=>el('li',{class:i?null:'lead'},
         ext(n.url,n.t),n.s?el('p',{text:n.s}):null,el('p',{class:'src',text:meta(n)}))))));
     if(it.more&&it.more.length) parts.push(el('section',{},el('h3',{text:'단신'}),el('ul',{class:'brief'},...it.more.map(n=>el('li',{},ext(n.url,n.t),el('span',{text:n.src}))))));
     if(it.dates&&it.dates.length) parts.push(el('section',{},el('h3',{text:'일정'}),el('ul',{class:'dates'},...it.dates.map(n=>el('li',{},el('span',{class:'w',text:n.when}),ext(n.url,n.t),el('span',{text:n.src}))))));
@@ -877,18 +916,332 @@ async function letter(){
         el('div',{},el('h4',{},el('a',{class:'hl',href:P+'a/'+p.id+'/',text:p.t})),el('p',{text:p.x}),el('a',{class:'btn l',href:P+'a/'+p.id+'/',text:'읽기'}))))));
     parts.push(el('p',{class:'fine',text:it.fine||''}));
     const scored=(it.news||[]).concat(it.more||[]).filter(n=>n.sc);
-    if(scored.length){ const K=[['topic','주제',25],['reader','독자',15],['timing','시의',20],['scale','규모',10],['interest','관심도',20],['detail','구체성',10]];
-      parts.push(el('details',{class:'method'},el('summary',{text:'선정 점수'}),el('div',{class:'scroll'},el('table',{},
-        el('thead',{},el('tr',{},el('th',{text:'소식'}),...K.map(k=>el('th',{text:k[1]+' '+k[2]})),el('th',{text:'합계 100'}))),
-        el('tbody',{},...scored.map(n=>el('tr',{},el('td',{text:n.t}),...K.map(k=>el('td',{text:String(n.sc[k[0]]??'')})),el('td',{text:String(n.sc.total??'')})))))))); }
+    const pscored=(it.press||[]).filter(n=>n.sc);
+    if(scored.length||pscored.length){ const K2=[['interest','보도',35],['lasting','지속',10],['topic','주제',25],['reader','독자',15],['timing','시의',15]], K=[['topic','주제',25],['reader','독자',15],['timing','시의',20],['scale','규모',10],['interest','관심도',20],['detail','구체성',10]];
+      const tb=(name,KK,rows,tt)=>rows.length?el('table',{},el('thead',{},el('tr',{},el('th',{text:name}),...KK.map(k=>el('th',{text:k[1]+' '+k[2]})),el('th',{text:'합계 100'}))),
+        el('tbody',{},...rows.map(n=>el('tr',{},el('td',{text:tt(n)}),...KK.map(k=>el('td',{text:String(n.sc[k[0]]??'')})),el('td',{text:String(n.sc.total??'')}))))):null;
+      parts.push(el('details',{class:'method'},el('summary',{text:'선정 점수'}),el('div',{class:'scroll'},tb('뉴스',K2,pscored,n=>n.line),tb('공공 소식',K,scored,n=>n.t)))); }
     root.replaceChildren(el('article',{class:'letter'},...parts)); document.title=it.title+' — LITERA';
   }catch(e){ root.replaceChildren(el('p',{class:'msg err',text:'뉴스레터 수신 실패. 잠시 뒤 다시 시도하십시오.'})); }
   if(arch&&L.length>1) arch.replaceChildren(el('h2',{text:'지난 호'}),el('ul',{class:'larch'},...L.map(x=>el('li',{},el('a',{href:P+'letter/?d='+x.d},el('span',{class:'d',text:dots(x.d)}),el('span',{class:'t',text:x.t}))))));
 }
 function keys(){                                       // '/' goes to search (not while typing)
   addEventListener('keydown',e=>{ if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'')) return;
-    e.preventDefault(); const q=$('#q')||$('.quick input'); if(q){ q.focus(); q.scrollIntoView({block:'center'}); } else location.href=P+'search/'; });
+    e.preventDefault(); const q=$('#q'); if(q){ q.focus(); q.scrollIntoView({block:'center'}); } else quickSearch(); });
+}
+
+// ================================================================ roles: 집필원(집필실) · 편집원(편집부) · 편집장
+const ROLE={chief:'편집장',editor:'편집원',writer:'집필원'};
+const can={edit:r=>r==='editor'||r==='chief',chief:r=>r==='chief'};
+const putIn=(box,...kids)=>box.replaceChildren(...kids.filter(k=>k!=null&&k!==false));       // (replaceChildren would write 'null')
+let ROLEP=null;
+function myRole(){                                     // '' | writer | editor | chief: asked once, kept ten minutes for the visit
+  if(ROLEP) return ROLEP;
+  ROLEP=(async()=>{
+    let s=null; try{ s=await fresh(); }catch(e){} if(!s||!API||!API.role) return '';
+    let c=null; try{ c=JSON.parse(sessionStorage.getItem('litera.role')||'null'); }catch(e){}
+    if(c&&c.u===s.uid&&Date.now()-c.t<6e5) return c.r;
+    let r=''; try{ r=await API.role(s); }catch(e){ return ''; }
+    try{ sessionStorage.setItem('litera.role',JSON.stringify({u:s.uid,r,t:Date.now()})); }catch(e){}
+    return r;
+  })();
+  return ROLEP;
+}
+function staffLinks(){                                 // the two rooms, in the bar, for those who work in them
+  myRole().then(r=>{ const n=$('.top nav'); if(!r||!n||n.querySelector('.staff')) return;
+    const here=location.pathname, a=(u,t)=>el('a',{class:'staff',href:P+u,text:t,'aria-current':here.startsWith(P+u)?'page':null});
+    n.append(a('desk/','집필실')); if(can.edit(r)) n.append(a('board/','편집부')); });
+}
+
+// ================================================================ the shelf (서가): pieces written for the site
+// Two stores. The pieces written ahead come with the site (shelf/stock.json; each has the day it appears). The pieces written on the
+// site are in Firestore: 'posts' is the working copy (its writer and the editors see it), 'shelf' the copy that is out (anyone reads it;
+// no account in it). A shelf piece with a stock piece's name replaces it (or takes it down: st 'gone').
+const KINDS=['독서','수필','비평','기록'];
+const ST={draft:'초안',sent:'검토 중',back:'반려',pub:'발행',gone:'내림'};
+let SHELFP=null;
+const dayOf=t=>new Date(t+9*3600e3).toISOString().slice(0,10);                 // a time -> its day in Korea
+function blocksOf(text){                               // '## ' a small heading, '> ' a quoted line, the rest paragraphs (a blank line between)
+  const out=[];
+  for(const raw of String(text||'').replace(/\r/g,'').split(/\n{2,}/)){
+    const t=raw.trim(); if(!t) continue;
+    if(t.startsWith('## ')) out.push(['h',t.slice(3).trim()]);
+    else if(t.startsWith('>')){ for(const l of t.split('\n')){ const x=l.replace(/^>\s?/,'').trim(); if(x) out.push(['q',x]); } }
+    else out.push(['p',t.replace(/\s*\n\s*/g,' ')]);
+  }
+  return out;
+}
+const plainLen=b=>blocksOf(b).reduce((n,x)=>n+x[1].length,0);
+const minsOf=b=>Math.max(1,Math.round(plainLen(b)/500));
+function leadOf(b,n){ n=n||110; const p=blocksOf(b).find(x=>x[0]==='p'); const t=p?p[1]:''; return t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,'')+'…'; }
+function renderBody(box,text,work){
+  const out=[]; let q=[], first=true;
+  const flush=()=>{ if(!q.length) return; out.push(el('blockquote',{},first&&work?el('p',{class:'src',text:work}):null,...q.map(t=>el('p',{text:t})))); q=[]; first=false; };
+  const B=blocksOf(text); if(work&&(!B.length||B[0][0]!=='q')){ out.push(el('p',{class:'workline',text:work})); first=false; }
+  for(const [k,t] of B){ if(k==='q'){ q.push(t); continue; } flush(); first=false; out.push(k==='h'?el('h2',{text:t}):el('p',{text:t})); }
+  flush(); box.replaceChildren(...out);
+}
+function shelf(all){                                   // -> the pieces, newest first (all: also the ones whose day has not come, for the editors)
+  if(!SHELFP) SHELFP=(async()=>{
+    let stock=[]; try{ const r=await fetch(P+'shelf/stock.json',{cache:'no-cache'}); if(r.ok) stock=await r.json(); }catch(e){}
+    let live=[]; if(API&&API.pubPosts){ try{ live=await API.pubPosts(); }catch(e){} }
+    const by=new Map();
+    for(const e of stock) by.set(e.id,{id:e.id,t:e.t,w:e.w||'',k:e.k||'독서',by:e.by||'',b:e.b||'',pa:Date.parse(e.at+'T00:00:00+09:00'),stock:true});
+    for(const d of live){ const was=by.has(d.id); if(d.st==='gone'){ by.delete(d.id); continue; } if(d.st!=='pub') continue;
+      by.set(d.id,{id:d.id,t:d.t||'',w:d.w||'',k:d.k||'수필',by:d.by||'',b:d.b||'',pa:d.pa||d.at||0,was}); }
+    return [...by.values()].sort((a,b)=>b.pa-a.pa);
+  })();
+  return SHELFP.then(L=>all?L:L.filter(p=>p.pa<=Date.now()));
+}
+const postURL=id=>P+'shelf/p/?id='+encodeURIComponent(id);
+function srow(p){ return el('li',{},el('a',{href:postURL(p.id)},
+  el('p',{class:'act',text:[p.k,dots(dayOf(p.pa)),minsOf(p.b)+'분'].join(' · ')+(p.pa>Date.now()?' · 예약':'')}),el('h3',{class:'hl dyn',text:p.t}),el('p',{class:'ex',text:leadOf(p.b)}))); }
+async function shelfPage(){
+  const root=$('#shelf'); if(!root) return;
+  const r=await myRole(); let L=[]; try{ L=await shelf(can.edit(r)); }catch(e){}
+  let K=new URLSearchParams(location.search).get('k')||''; if(!KINDS.includes(K)) K='';
+  const chips=el('p',{class:'chips'}), list=el('ul',{class:'list slist'}), n=el('p',{class:'small'});
+  function draw(){
+    chips.replaceChildren(...['',...KINDS].map(k=>el('button',{type:'button','aria-pressed':String(K===k),text:k||'전체',on:{click:()=>{ K=k; try{ history.replaceState(null,'',k?'?k='+encodeURIComponent(k):location.pathname); }catch(e){} draw(); }}})));
+    const hit=L.filter(p=>!K||p.k===K); n.textContent=hit.length?hit.length+'편':'글 없음.'; list.replaceChildren(...hit.map(srow));
+  }
+  putIn(root,r?el('div',{class:'btns staffbar'},el('a',{class:'btn k sm',href:P+'desk/write/',text:'글 쓰기'}),el('a',{class:'btn l sm',href:P+'desk/',text:'집필실'}),can.edit(r)?el('a',{class:'btn l sm',href:P+'board/',text:'편집부'}):null):null,chips,n,list);
+  draw();
+}
+async function postPage(){
+  const root=$('#post'); if(!root) return;
+  const id=new URLSearchParams(location.search).get('id')||'', r=await myRole();
+  let L=[]; try{ L=await shelf(can.edit(r)); }catch(e){}
+  let p=L.find(x=>x.id===id), draft=false;
+  if(!p&&r&&API&&API.post&&/^[a-z0-9]{2,24}$/.test(id)){              // a piece not out yet: its writer and the editors may look
+    try{ const d=await API.post(await fresh(),id); if(d&&d.st!=='gone'){ p={id,t:d.t||'',w:d.w||'',k:d.k||'수필',by:d.by||'',b:d.b||'',pa:d.pa||d.up||d.at||Date.now(),uid:d.uid,st:d.st}; draft=true; } }catch(e){}
+  }
+  if(!p){ root.replaceChildren(el('p',{class:'done',text:'없는 글입니다.'}),el('div',{class:'btns mt'},el('a',{class:'btn l',href:P+'shelf/',text:'서가'}))); return; }
+  document.title=p.t+' — LITERA';
+  const i=L.indexOf(p), older=i>=0?L[i+1]:null, newer=i>0?L[i-1]:null;
+  const body=el('div',{class:'body'}); renderBody(body,p.b,p.w);
+  const sh=el('button',{class:'tool',type:'button',title:'공유'},icon('<path d="M12 15V4M8 8l4-4 4 4M5 12.5V20h14v-7.5"/>'),el('span',{text:'공유'}));
+  const sm=el('button',{class:'tool',type:'button',title:'글자 작게','aria-label':'글자 작게',text:'가−'}), bg=el('button',{class:'tool',type:'button',title:'글자 크게','aria-label':'글자 크게',text:'가+'});
+  sh.onclick=()=>{ const u=location.href.split('#')[0]; if(navigator.share&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){ navigator.share({title:p.t+' — 리테라',url:u}).catch(()=>{}); return; }
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('주소 복사됨.'),()=>toast(u)); };
+  const size=d=>{ const cur=+LS.get('litera.fs')||18; let k=FS_STEPS.indexOf(cur); if(k<0) k=2; k=Math.max(0,Math.min(FS_STEPS.length-1,k+d)); LS.set('litera.fs',String(FS_STEPS[k])); document.documentElement.style.setProperty('--fs',FS_STEPS[k]+'px'); };
+  sm.onclick=()=>size(-1); bg.onclick=()=>size(1);
+  const mayEdit=can.edit(r)||(draft&&r), staff=mayEdit?el('p',{class:'staffline'},draft?el('span',{class:'chip',text:ST[p.st]||''}):null,p.pa>Date.now()&&!draft?el('span',{class:'chip',text:'예약 '+dots(dayOf(p.pa))}):null,
+    el('a',{class:'linkbtn',href:P+'desk/write/?id='+encodeURIComponent(p.id),text:'수정'})):null;
+  putIn(root,
+    el('p',{class:'crumb'},el('a',{href:P+'shelf/',text:'서가'}),el('span',{text:'/'}),el('a',{href:P+'shelf/?k='+encodeURIComponent(p.k),text:p.k})),
+    el('h1',{class:'dyn',text:p.t}),
+    el('div',{class:'byline'},el('span',{text:p.by||'글 리테라'}),el('span',{text:dots(dayOf(p.pa))}),el('span',{text:minsOf(p.b)+'분 소요'}),el('span',{class:'sp'}),el('div',{class:'tools'},sh,sm,bg)),
+    staff,body,
+    el('nav',{class:'prevnext','aria-label':'앞뒤 글'},older?el('a',{href:postURL(older.id)},el('span',{text:'이전 글'}),el('strong',{class:'dyn',text:older.t})):el('span'),
+      newer?el('a',{href:postURL(newer.id)},el('span',{text:'다음 글'}),el('strong',{class:'dyn',text:newer.t})):el('a',{href:P+'shelf/'},el('span',{text:'목록'}),el('strong',{text:'서가'}))));
+  progress(body);
+}
+
+// ---------------------------------------------------------------- 집필실: one's own pieces; the page that writes one
+function staffGate(root,s,r,need){                     // -> true when this account may not be here (and says so)
+  if(need==='edit'?can.edit(r):!!r) return false;
+  root.replaceChildren(el('p',{class:'done',text:need==='edit'?'편집부는 편집원·편집장 전용입니다.':'집필실은 집필원·편집원·편집장 전용입니다.'}),
+    el('p',{class:'small mt'},'역할은 편집장이 지정합니다. 계정 번호 ',el('code',{text:s.uid})));
+  return true;
+}
+const postErr=e=>e&&e.code==='PERMISSION_DENIED'?'권한이 없거나 글 규칙이 아직 게시되지 않았습니다.':say(e);
+function twice(btn,label,run){                         // a button that asks once more before it does the thing
+  btn.onclick=()=>{ if(btn.dataset.sure){ run(); return; } btn.dataset.sure=1; const t=btn.textContent; btn.textContent=label;
+    setTimeout(()=>{ if(btn.isConnected&&!btn.disabled){ delete btn.dataset.sure; btn.textContent=t; } },3500); };
+}
+async function desk(){
+  const root=$('#desk'); if(!root) return;
+  if(!API||!API.myPosts){ root.replaceChildren(el('p',{class:'done',text:MSG.NO_SERVICE})); return; }
+  let s=null; try{ s=await fresh(); }catch(e){} if(!s){ location.href=accountURL('desk'); return; }
+  const r=await myRole(); if(staffGate(root,s,r)) return;
+  const box=el('p',{class:'msg','aria-live':'polite'}), list=el('div');
+  async function load(){
+    let L; try{ L=await API.myPosts(await fresh()); }catch(e){ msg(box,postErr(e),'err'); return; }
+    L.sort((a,b)=>(b.up||b.at||0)-(a.up||a.at||0));
+    if(!L.length){ list.replaceChildren(el('p',{class:'done',text:'쓴 글 없음.'})); return; }
+    list.replaceChildren(el('ul',{class:'plist'},...L.map(p=>{
+      const open=p.st==='draft'||p.st==='sent'||p.st==='back';
+      const send=p.st==='draft'||p.st==='back'?el('button',{class:'btn k sm',type:'button',text:'제출'}):null, rm=open?el('button',{class:'btn l sm',type:'button',text:'삭제'}):null;
+      if(send) send.onclick=async()=>{ busy(send,true); try{ await API.savePost(await fresh(),p.id,{t:p.t,b:p.b||'',w:p.w||'',k:p.k,by:p.by||'',st:'sent'},false); msg(box,'‘'+p.t+'’ 제출.','ok'); load(); }catch(e){ busy(send,false); msg(box,postErr(e),'err'); } };
+      if(rm) twice(rm,'삭제 확인',async()=>{ busy(rm,true); try{ await API.delPost(await fresh(),p.id); LS.del('litera.draft.'+p.id); msg(box,'삭제 완료.','ok'); load(); }catch(e){ busy(rm,false); msg(box,postErr(e),'err'); } });
+      return el('li',{},el('div',{},el('p',{class:'m'},el('span',{class:'chip '+p.st,text:ST[p.st]||p.st}),' ',p.k,' · ',when(p.up||p.at||Date.now()),p.st==='pub'&&p.pa>Date.now()?' · 예약 '+dots(dayOf(p.pa)):''),
+          el('h3',{},el('a',{class:'hl dyn',href:open||can.edit(r)?P+'desk/write/?id='+p.id:postURL(p.id),text:p.t||'(제목 없음)'})),
+          p.st==='back'&&p.note?el('p',{class:'note',text:'편집부: '+p.note}):null),
+        el('div',{class:'btns'},p.st==='pub'?el('a',{class:'btn l sm',href:postURL(p.id),text:'보기'}):el('a',{class:'btn l sm',href:P+'desk/write/?id='+p.id,text:'열기'}),send,rm));
+    })));
+  }
+  root.replaceChildren(el('div',{class:'btns staffbar'},el('a',{class:'btn k',href:P+'desk/write/',text:'새 글'}),el('span',{class:'small',text:ROLE[r]+' · '+idOf(s.email)}),
+      can.edit(r)?el('a',{class:'linkbtn',href:P+'board/',text:'편집부'}):null),
+    el('p',{class:'small',text:can.edit(r)?'내가 쓴 글. 편집원·편집장은 바로 발행할 수 있습니다.':'초안을 쓰고 편집부에 제출합니다. 발행은 편집부가 합니다.'}),box,list);
+  load();
+}
+async function writePage(){
+  const root=$('#write'); if(!root) return;
+  if(!API||!API.savePost){ root.replaceChildren(el('p',{class:'done',text:MSG.NO_SERVICE})); return; }
+  let s=null; try{ s=await fresh(); }catch(e){} if(!s){ location.href=accountURL('desk'); return; }
+  const r=await myRole(); if(staffGate(root,s,r)) return;
+  const ed=can.edit(r); let id=new URLSearchParams(location.search).get('id')||'', cur=null, isNew=!id, stock=false;
+  if(id){
+    if(!/^[a-z0-9]{2,24}$/.test(id)){ root.replaceChildren(el('p',{class:'done',text:'없는 글입니다.'})); return; }
+    try{ cur=await API.post(s,id); }catch(e){}
+    if(!cur&&ed){ const sp=(await shelf(true).catch(()=>[])).find(x=>x.id===id&&x.stock);          // a piece that came with the site: saved here it becomes a Firestore one
+      if(sp){ cur={t:sp.t,b:sp.b,w:sp.w,k:sp.k,by:sp.by,st:'pub',pa:sp.pa,uid:s.uid}; isNew=true; stock=true; } }
+    if(!cur||(cur.uid!==s.uid&&!ed)){ root.replaceChildren(el('p',{class:'done',text:'없는 글이거나 권한이 없습니다.'}),el('div',{class:'btns mt'},el('a',{class:'btn l',href:P+'desk/',text:'집필실'}))); return; }
+  } else { id=API.newId(); cur={t:'',b:'',w:'',k:'수필',by:ed?'글 리테라 편집부':'글 리테라 집필실',st:'draft',uid:s.uid}; }
+  const mine=cur.uid===s.uid, locked=!ed&&(cur.st==='pub'||cur.st==='gone');
+  const DK='litera.draft.'+id, note=el('p',{class:'msg','aria-live':'polite'});
+  const kind=el('select',{id:'wk'},...KINDS.map(k=>el('option',{value:k,selected:k===cur.k,text:k})));
+  const title=el('input',{id:'wt',type:'text',maxlength:'80',value:cur.t||'',placeholder:'제목',required:true});
+  const work=el('input',{id:'ww',type:'text',maxlength:'120',value:cur.w||'',placeholder:'작품 · 작가 · 연도'});
+  const by=el('input',{id:'wby',type:'text',maxlength:'30',value:cur.by||''});
+  const ta=el('textarea',{id:'wb',rows:'22',maxlength:'40000',placeholder:'본문. 문단 사이는 한 줄 띄웁니다.'}); ta.value=cur.b||'';
+  const count=el('span',{class:'small'}), pv=el('div',{class:'body preview',hidden:true});
+  const tally=()=>{ const n=plainLen(ta.value); count.textContent=n.toLocaleString('ko-KR')+'자 · '+minsOf(ta.value)+'분'; };
+  const local=()=>{ if(locked) return; LS.set(DK,JSON.stringify({t:title.value,b:ta.value,w:work.value,k:kind.value,at:Date.now()})); };
+  let lt=null; const onType=()=>{ tally(); clearTimeout(lt); lt=setTimeout(local,700); if(!pv.hidden) renderBody(pv,ta.value,work.value.trim()); };
+  try{ const d=JSON.parse(LS.get(DK)||'null');             // what was typed here and not saved: brought back
+    if(d&&!locked&&(d.t!==(cur.t||'')||d.b!==(cur.b||''))&&d.at>(cur.up||0)){ title.value=d.t||''; ta.value=d.b||''; work.value=d.w||''; if(KINDS.includes(d.k)) kind.value=d.k;
+      msg(note,'이 기기에 남아 있던 작성 내용을 불러왔습니다.','ok'); } }catch(e){}
+  const mark=(pre)=>{ const a=ta.selectionStart, v=ta.value, ls=v.lastIndexOf('\n',a-1)+1; ta.value=v.slice(0,ls)+pre+v.slice(ls); ta.focus(); ta.selectionStart=ta.selectionEnd=a+pre.length; onType(); };
+  const bar=el('div',{class:'wbar'},el('button',{class:'btn l sm',type:'button',text:'소제목',on:{click:()=>mark('## ')}}),el('button',{class:'btn l sm',type:'button',text:'인용',on:{click:()=>mark('> ')}}),
+    el('button',{class:'btn l sm',type:'button',text:'미리보기',on:{click:e=>{ pv.hidden=!pv.hidden; ta.hidden=!pv.hidden; e.currentTarget.textContent=pv.hidden?'미리보기':'편집'; if(!pv.hidden) renderBody(pv,ta.value,work.value.trim()); }}}),el('span',{class:'sp'}),count);
+  for(const x of [title,work,ta]) x.addEventListener('input',onType); kind.addEventListener('change',local);
+  const pa=el('input',{id:'wpa',type:'datetime-local'}); if(cur.pa&&cur.pa>Date.now()) pa.value=new Date(cur.pa-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  const memo=el('textarea',{id:'wn',rows:'2',maxlength:'600',placeholder:'돌려보내는 까닭(집필원에게 보입니다)'}); memo.value=cur.note||'';
+  const state=el('span',{class:'chip '+cur.st,text:stock?'사이트에 든 글':ST[cur.st]||''});
+  async function save(st,extra,done){
+    const t=title.value.trim(); if(!t){ msg(note,'제목을 입력하십시오.','err'); title.focus(); return false; }
+    if(st==='sent'||st==='pub'){ if(plainLen(ta.value)<50){ msg(note,'본문이 너무 짧습니다(50자 이상).','err'); return false; } }
+    const d=Object.assign({t,b:ta.value.replace(/\r/g,'').trim(),w:work.value.trim(),k:kind.value,by:(ed?by.value.trim():cur.by)||'',st},extra||{});
+    if((st==='pub'||st==='gone')&&!d.pa) d.pa=cur.pa||Date.now();
+    try{ const tok=await fresh(); if(!tok) throw err('SIGNED_OUT'); await API.savePost(tok,id,d,isNew,stock?'':cur.st);
+      if(isNew){ isNew=false; stock=false; try{ history.replaceState(null,'','?id='+id); }catch(e){} }
+      Object.assign(cur,d,{up:Date.now()}); LS.del(DK); SHELFP=null; state.className='chip '+st; state.textContent=ST[st]; msg(note,done,'ok'); return true; }
+    catch(e){ msg(note,'저장 실패. '+postErr(e),'err'); return false; }
+  }
+  const acts=el('div',{class:'btns wacts'});
+  const B=(cls,text,fn)=>{ const b=el('button',{class:'btn '+cls,type:'button',text}); b.onclick=async()=>{ busy(b,true,'처리 중…'); try{ await fn(b); }finally{ busy(b,false); } }; return b; };
+  function drawActs(){
+    const k=[];
+    if(locked){ acts.replaceChildren(el('p',{class:'small',text:'발행된 글은 편집부만 고칩니다.'})); return; }
+    if(ed){
+      k.push(B('l','저장',()=>save(cur.st,{ed:s.uid},'저장됨.')));
+      k.push(B('k',cur.st==='pub'?'다시 발행':'발행',async()=>{ const at=pa.value?new Date(pa.value).getTime():0, when_=at>Date.now()?at:(cur.st==='pub'&&cur.pa&&cur.pa<=Date.now()?cur.pa:Date.now());
+        if(await save('pub',{pa:when_,ed:s.uid,note:''},at>Date.now()?'예약 발행: '+new Date(at).toLocaleString('ko-KR')+'.':'발행됨.')) drawActs(); }));
+      if(cur.st==='sent'&&!mine) k.push(B('l','반려',async()=>{ const m=memo.value.trim(); if(!m){ msg(note,'돌려보내는 까닭을 적으십시오.','err'); memo.focus(); return; } if(await save('back',{note:m,ed:s.uid},'집필원에게 돌려보냈습니다.')) drawActs(); }));
+      if(cur.st==='pub'&&!isNew) k.push(B('l','내림',async()=>{ if(await save('gone',{ed:s.uid},'내렸습니다. 서가에 보이지 않습니다.')) drawActs(); }));
+      if(cur.st==='gone') k.push(el('span',{class:'small',text:'내린 글. ‘발행’을 누르면 다시 올라갑니다.'}));
+    } else {
+      k.push(B('l','임시 저장',()=>save(cur.st==='sent'?'sent':'draft',null,'저장됨.')));
+      k.push(B('k',cur.st==='sent'?'다시 제출':'편집부에 제출',async()=>{ if(await save('sent',null,'제출 완료. 편집부가 검토합니다.')) drawActs(); }));
+    }
+    if(!isNew&&cur.st!=='gone') k.push(el('a',{class:'linkbtn',href:postURL(id),text:cur.st==='pub'?'글 보기':'미리 보기'}));
+    acts.replaceChildren(...k);
+  }
+  const F=(lab,ctl,hint)=>el('div',{class:'wf'},el('label',{for:ctl.id,text:lab}),ctl,hint?el('p',{class:'small',text:hint}):null);
+  putIn(root,
+    el('p',{class:'crumb'},el('a',{href:P+'desk/',text:'집필실'}),ed?el('span',{text:'/'}):null,ed?el('a',{href:P+'board/',text:'편집부'}):null,el('span',{class:'sp'}),state),
+    !mine&&cur.who?el('p',{class:'small',text:'쓴 계정 '+idOf(cur.who)}):null,
+    cur.st==='back'&&cur.note&&!ed?el('p',{class:'done',text:'편집부: '+cur.note}):null,
+    el('div',{class:'wgrid'},F('분류',kind),F('제목',title)),
+    F('작품 표기',work,'책을 읽고 쓴 글일 때만. 본문 맨 앞의 인용 위에 붙습니다.'),
+    ed?F('글쓴이 표기',by,'이름은 싣지 않습니다.'):null,
+    el('div',{class:'wf'},el('label',{for:'wb',text:'본문'}),bar,ta,pv),
+    ed?el('div',{class:'wgrid'},F('발행 일시',pa,'비워 두면 바로 발행. 뒤의 시각이면 그때부터 보입니다.'),cur.st==='sent'&&!mine?F('반려 메모',memo):null):null,
+    acts,note);
+  if(locked) for(const x of [kind,title,work,ta]) x.disabled=true;
+  tally(); drawActs();
+  addEventListener('beforeunload',()=>{ clearTimeout(lt); local(); });
+}
+
+// ---------------------------------------------------------------- 편집부: what was sent in, what is out, what readers wrote
+async function board(){
+  const root=$('#board'); if(!root) return;
+  if(!API||!API.allPosts){ root.replaceChildren(el('p',{class:'done',text:MSG.NO_SERVICE})); return; }
+  let s=null; try{ s=await fresh(); }catch(e){} if(!s){ location.href=accountURL('board'); return; }
+  const r=await myRole(); if(staffGate(root,s,r,'edit')) return;
+  const box=el('p',{class:'msg','aria-live':'polite'}), list=el('div'), tabs=el('div',{class:'tabs',role:'tablist'}); let T='sent', L=[], stock=[];
+  const TAB=[['sent','제출함'],['pub','발행'],['back','반려'],['draft','초안'],['gone','내림']];
+  function draw(){
+    const rows=T==='pub'?stock.filter(p=>!L.some(x=>x.id===p.id)).map(p=>Object.assign({st:'pub',stock:true},p)).concat(L.filter(p=>p.st==='pub')).sort((a,b)=>(b.pa||0)-(a.pa||0)):L.filter(p=>p.st===T);
+    tabs.replaceChildren(...TAB.map(([k,t])=>{ const n=k==='pub'?L.filter(p=>p.st==='pub').length+stock.filter(p=>!L.some(x=>x.id===p.id)).length:L.filter(p=>p.st===k).length;
+      return el('button',{role:'tab',type:'button','aria-selected':String(T===k),text:t+(n?' '+n:''),on:{click:()=>{ T=k; draw(); }}}); }));
+    if(!rows.length){ list.replaceChildren(el('p',{class:'done',text:T==='sent'?'검토할 글 없음.':'없음.'})); return; }
+    list.replaceChildren(el('ul',{class:'plist'},...rows.map(p=>{
+      const rm=(can.chief(r)||p.st!=='pub')&&!p.stock?el('button',{class:'btn l sm',type:'button',text:'삭제'}):null;
+      if(rm) twice(rm,'삭제 확인',async()=>{ busy(rm,true); try{ await API.delPost(await fresh(),p.id,true); SHELFP=null; msg(box,'삭제 완료.','ok'); load(); }catch(e){ busy(rm,false); msg(box,postErr(e),'err'); } });
+      return el('li',{},el('div',{},el('p',{class:'m'},p.k,' · ',p.stock?'사이트에 든 글':idOf(p.who||''),' · ',p.st==='pub'?(p.pa>Date.now()?'예약 ':'')+dots(dayOf(p.pa||0)):when(p.up||p.at||Date.now())),
+          el('h3',{},el('a',{class:'hl dyn',href:P+'desk/write/?id='+p.id,text:p.t||'(제목 없음)'})),p.st==='back'&&p.note?el('p',{class:'note',text:'메모: '+p.note}):null),
+        el('div',{class:'btns'},el('a',{class:'btn k sm',href:P+'desk/write/?id='+p.id,text:p.st==='sent'?'검토':'수정'}),p.st==='pub'?el('a',{class:'btn l sm',href:postURL(p.id),text:'보기'}):null,rm));
+    })));
+  }
+  async function load(){
+    try{ L=await API.allPosts(await fresh()); }catch(e){ msg(box,postErr(e),'err'); L=[]; }
+    try{ stock=(await shelf(true)).filter(p=>p.stock); }catch(e){ stock=[]; }
+    draw();
+  }
+  const cm=el('div',{id:'mod'});
+  root.replaceChildren(el('div',{class:'btns staffbar'},el('a',{class:'btn k',href:P+'desk/write/',text:'새 글'}),el('span',{class:'small',text:ROLE[r]+' · '+idOf(s.email)}),
+      el('a',{class:'linkbtn',href:P+'desk/',text:'집필실'}),can.chief(r)?el('a',{class:'linkbtn',href:P+'admin/',text:'편집장실'}):null),
+    el('section',{class:'adm'},el('h2',{text:'글'}),tabs,box,list),cm);
+  load(); modComments(cm);
+}
+function modComments(root){                            // comments: the latest hundred, reported ones first
+  const mod=el('ul',{class:'modlist'}), mbox=el('p',{class:'msg','aria-live':'polite'});
+  root.append(el('section',{class:'adm'},el('h2',{text:'댓글'}),el('p',{class:'small',text:'최근 100건. 신고된 댓글 우선. 삭제는 복구할 수 없습니다.'}),mod,mbox));
+  async function loadComments(){
+    if(!API.recentComments) return;
+    let cs, fl; try{ const t=await fresh(); [cs,fl]=await Promise.all([API.recentComments(t),API.flags(t)]); }
+    catch(x){ msg(mbox,x.code==='PERMISSION_DENIED'?'댓글 규칙 미게시(Firestore 규칙 게시 필요).':'댓글 수신 실패. '+say(x),'err'); return; }
+    const flagged=new Set(fl.map(f=>f.id)); let titles={}; try{ for(const p of await getIdx()) titles[p.id]=p.t; }catch(e){}
+    cs.sort((a,b)=>(flagged.has(b.id)-flagged.has(a.id))||((b.at||0)-(a.at||0)));
+    mod.replaceChildren(...cs.map(c=>{
+      const rm=el('button',{class:'btn l sm',type:'button',text:'삭제'}), keep=flagged.has(c.id)?el('button',{class:'btn l sm',type:'button',text:'신고 종결'}):null;
+      rm.onclick=async()=>{ busy(rm,true); try{ const t=await fresh(); await API.delComment(t,c.id); if(flagged.has(c.id)) await API.delFlag(t,c.id).catch(()=>{}); await loadComments(); msg(mbox,'삭제 완료.','ok'); }catch(x){ busy(rm,false); msg(mbox,say(x),'err'); } };
+      if(keep) keep.onclick=async()=>{ busy(keep,true); try{ await API.delFlag(await fresh(),c.id); await loadComments(); }catch(x){ busy(keep,false); msg(mbox,say(x),'err'); } };
+      return el('li',{},el('div',{},el('div',{class:'m'},el('b',{text:idOf(c.who)}),' · ',c.at?when(c.at):'',' · ',el('a',{href:P+'a/'+c.a+'/',class:'linkbtn',text:titles[c.a]||c.a}),flagged.has(c.id)?el('span',{class:'fl',text:'신고됨'}):null),el('p',{text:c.t||''})),
+                el('div',{class:'btns'},keep,rm));
+    }));
+  }
+  loadComments();
+}
+
+// ---------------------------------------------------------------- a line of notice (the chief editor writes it), the reading line, the quick search
+async function notice(){
+  if(!API||!API.notice||$('.notice')) return;
+  let n=null; try{ const c=JSON.parse(sessionStorage.getItem('litera.notice')||'null'); if(c&&Date.now()-c.at<3e5) n=c.n; else { n=await API.notice(); sessionStorage.setItem('litera.notice',JSON.stringify({n,at:Date.now()})); } }catch(e){ return; }
+  if(!n||!n.t) return; let shut=''; try{ shut=sessionStorage.getItem('litera.notice.x')||''; }catch(e){} if(shut===n.t) return;
+  const u=/^https:\/\//.test(n.u||'')||String(n.u||'').startsWith(P)?n.u:'';
+  const x=el('button',{class:'ic',type:'button','aria-label':'공지 닫기',text:'×',on:{click:()=>{ try{ sessionStorage.setItem('litera.notice.x',n.t); }catch(e){} box.remove(); }}});
+  const box=el('div',{class:'notice',role:'status'},el('div',{class:'wrap'},u?el('a',{href:u,text:n.t}):el('span',{text:n.t}),x));
+  const st=$('.stage'), m=$('#main'); if(st) st.after(box); else if(m) m.prepend(box);
+}
+function progress(body){                               // how far down the piece the window is: a thin line under the bar
+  body=body||$('.story .body')||$('.body'); if(!body||$('.prog')) return;
+  const bar_=el('i'), box=el('div',{class:'prog','aria-hidden':'true'},bar_); document.body.append(box);
+  const f=()=>{ const r=body.getBoundingClientRect(), h=r.height-innerHeight*0.6; bar_.style.transform='scaleX('+(h>0?Math.max(0,Math.min(1,(80-r.top)/h)):0)+')'; };
+  f(); addEventListener('scroll',f,{passive:true}); addEventListener('resize',f);
+}
+let QS=null;
+async function quickSearch(){                          // titles and first lines, from any page ('/' or the glass in the bar)
+  if(QS){ QS.hidden=false; QS.querySelector('input').focus(); return; }
+  const inp=el('input',{type:'search',placeholder:'제목·낱말 검색','aria-label':'검색',spellcheck:'false'}), out=el('ul',{class:'list'}), n=el('p',{class:'small'});
+  QS=el('div',{class:'qs',role:'dialog','aria-label':'검색'},el('div',{class:'qsbox'},el('form',{class:'quick'},inp,el('button',{class:'btn l',type:'button',text:'닫기',on:{click:()=>shut()}})),n,out));
+  const shut=()=>{ QS.hidden=true; };
+  document.body.append(QS); inp.focus();
+  QS.addEventListener('click',e=>{ if(e.target===QS) shut(); }); QS.addEventListener('keydown',e=>{ if(e.key==='Escape') shut(); });
+  QS.querySelector('form').addEventListener('submit',e=>{ e.preventDefault(); const a=out.querySelector('a'); if(a) location.href=a.href; else location.href=P+'search/?q='+encodeURIComponent(inp.value.trim()); });
+  let all=[], sh=[]; try{ all=await getIdx(); }catch(e){} try{ sh=await shelf(); }catch(e){}
+  const hay=all.map(p=>(p.t+' '+(p.d||'')+' '+p.x+' '+p.an).toLowerCase()), hay2=sh.map(p=>(p.t+' '+p.w+' '+leadOf(p.b,200)).toLowerCase());
+  const run=()=>{ const terms=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if(!terms.length){ out.replaceChildren(); n.textContent='창간호 '+all.length+'편, 서가 '+sh.length+'편.'; return; }
+    const a=all.filter((p,i)=>terms.every(t=>hay[i].includes(t))), b=sh.filter((p,i)=>terms.every(t=>hay2[i].includes(t)));
+    n.textContent=a.length+b.length?(a.length+b.length)+'편':'결과 없음.';
+    putIn(out,...b.slice(0,4).map(srow),...a.slice(0,8).map(p=>row(p)),a.length>8?el('li',{},el('a',{class:'lnk',href:P+'search/?q='+encodeURIComponent(inp.value.trim()),text:'전체 결과 '+a.length+'편'})):null); };
+  inp.addEventListener('input',run); run();
 }
 
 bar(); home(); contents(); piece(); issue(); account(); admin(); saved(); search(); letter(); subAct(); themeSwitch(); keys(); Seen.mark(); retireOldWorker();
+shelfPage(); postPage(); desk(); writePage(); board(); notice(); if($('.story')) progress();
 })();
