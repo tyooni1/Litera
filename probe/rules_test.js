@@ -29,7 +29,7 @@ const {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,where,serv
   await T('editor lists roles',false,getDocs(collection(as('ed'),'roles')));
   // the key
   await T('writer gets the key without a code',true,getDoc(doc(as('wr'),'keys/issue1')));
-  await T('member gets the key without a code',false,getDoc(doc(as('mem'),'keys/issue1')));
+  await T('member gets the key without a code',false,getDoc(doc(as('mem3'),'keys/issue1')));
   // posts
   await T('writer writes a draft',true,setDoc(doc(as('wr'),'posts/p1'),post('wr','draft')));
   await T('member writes a draft',false,setDoc(doc(as('mem'),'posts/p2'),post('mem','draft')));

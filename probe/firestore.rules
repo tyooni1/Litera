@@ -271,15 +271,14 @@ service cloud.firestore {
         && d.n is map && d.open is bool;
     }
     function voteBump(pid) {
-      let nk = request.resource.data.n.diff(resource.data.n).affectedKeys();
-      let k = nk.toList()[0];
       let vid = pid + '_' + request.auth.uid;
+      let k = getAfter(doc('votes', vid)).data.o;
+      let nk = request.resource.data.n.diff(resource.data.n).affectedKeys();
       return resource.data.open == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
-        && nk.size() == 1
-        && request.resource.data.n[k] == resource.data.n.get(k, 0) + 1
-        && !exists(doc('votes', vid)) && existsAfter(doc('votes', vid))
-        && getAfter(doc('votes', vid)).data.o == k;
+        && !exists(doc('votes', vid))
+        && nk.size() == 1 && nk.hasOnly([k])
+        && request.resource.data.n[k] == resource.data.n.get(k, 0) + 1;
     }
     match /polls/{pid} {
       allow get, list: if true;
