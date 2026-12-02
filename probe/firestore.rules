@@ -4,11 +4,15 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me(uid) { return signedIn() && request.auth.uid == uid; }
     function doc(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
-    // 편집장: admins에 있는 계정(콘솔에서만 만듦). 편집원·집필원: 편집장이 roles에 적어 준 계정.
+    // 편집장: admins에 있는 계정(콘솔에서만 만듦). 부편집장·편집원·집필원: 편집장이 roles에 적어 준 계정.
     function isAdmin() { return signedIn() && exists(doc('admins', request.auth.uid)); }
     function hasRole(r) { return signedIn() && exists(doc('roles', request.auth.uid)) && get(doc('roles', request.auth.uid)).data.r == r; }
-    function isEditor() { return isAdmin() || hasRole('editor'); }
+    function isDeputy() { return isAdmin() || hasRole('deputy'); }
+    function isEditor() { return isDeputy() || hasRole('editor'); }
     function isWriter() { return isEditor() || hasRole('writer'); }
+    // 정지된 회원: 정지가 끝나기 전에는 댓글·투고를 쓰지 못함
+    function banned() { return signedIn() && exists(doc('bans', request.auth.uid)) && get(doc('bans', request.auth.uid)).data.until > request.time; }
+    function staff(uid) { return exists(doc('admins', uid)) || exists(doc('roles', uid)); }
     function granted() { return signedIn() && exists(doc('grants', request.auth.uid)); }
     function freshPass() {
       return signedIn() && exists(doc('passes', request.auth.uid))
@@ -35,8 +39,8 @@ service cloud.firestore {
     }
     // 열람 코드: 편집장만 만들고 보고 지움. 만든 시각(at)은 서버 시각이어야 함.
     match /codes/{code} {
-      allow get, list, delete: if isAdmin();
-      allow create: if isAdmin() && goodCode(code)
+      allow get, list, delete: if isDeputy();
+      allow create: if isDeputy() && goodCode(code)
         && request.resource.data.keys().hasOnly(['at', 'by'])
         && request.resource.data.at == request.time && request.resource.data.by == request.auth.uid;
       allow update: if false;
@@ -84,7 +88,7 @@ service cloud.firestore {
     // 고칠 수 없고, 본인과 편집장·편집원이 지움.
     match /comments/{id} {
       allow get, list: if reader();
-      allow create: if reader()
+      allow create: if reader() && !banned()
         && request.resource.data.keys().hasOnly(['a', 'uid', 'who', 't', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.who == request.auth.token.email
@@ -134,14 +138,14 @@ service cloud.firestore {
                     || ((isMailer() || isAdmin())
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sent', 'sentFor', 'last']));
     }
-    // 역할(문서 이름 = 계정 번호, r: writer 집필원 | editor 편집원): 편집장만 주고 바꾸고 거둠. 본인은 확인하고, 계정을 지울 때 지울 수 있음.
+    // 역할(문서 이름 = 계정 번호, r: writer 집필원 | editor 편집원 | deputy 부편집장): 편집장만 주고 바꾸고 거둠. 본인은 확인하고, 계정을 지울 때 지울 수 있음.
     match /roles/{uid} {
       allow get: if me(uid) || isAdmin();
       allow list: if isAdmin();
       allow delete: if me(uid) || isAdmin();
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['r', 'at', 'by'])
-        && request.resource.data.r in ['writer', 'editor']
+        && request.resource.data.r in ['writer', 'editor', 'deputy']
         && request.resource.data.at == request.time && request.resource.data.by == request.auth.uid;
     }
     // 글의 작업본(posts). st: draft 초안 | sent 편집부에 보냄 | back 돌려보냄 | pub 발행 | gone 내림. 쓴 사람과 편집원·편집장만 봄.
@@ -158,7 +162,7 @@ service cloud.firestore {
         && d.up == request.time;
     }
     // 집필원: 자기 글을 쓰고(초안) 편집부에 보내고, 발행 전까지 고치고 지움. 발행·돌려보내기·발행된 글 고치기는 편집원·편집장.
-    // 발행된 글을 아주 지우는 것은 편집장만(편집원은 내릴 수 있음).
+    // 발행된 글을 아주 지우는 것은 편집장·부편집장만(편집원은 내릴 수 있음).
     match /posts/{id} {
       allow get, list: if (signedIn() && resource.data.uid == request.auth.uid) || isEditor();
       allow create: if isWriter() && goodPost(request.resource.data) && id.matches('^[a-z0-9]{2,24}$')
@@ -171,7 +175,7 @@ service cloud.firestore {
             || (isWriter() && resource.data.uid == request.auth.uid
                 && resource.data.st in ['draft', 'sent', 'back'] && request.resource.data.st in ['draft', 'sent']
                 && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['note', 'pa', 'ed'])));
-      allow delete: if isAdmin() || (isEditor() && resource.data.st != 'pub')
+      allow delete: if isDeputy() || (isEditor() && resource.data.st != 'pub')
         || (isWriter() && resource.data.uid == request.auth.uid && resource.data.st in ['draft', 'sent', 'back']);
     }
     // 서가에 나간 글(shelf: 발행본). 누구나 읽음. 쓴 계정은 적지 않음(글쓴이 표기 by만). 편집원·편집장이 발행할 때 쓰고, 내리거나 지움.
@@ -190,16 +194,134 @@ service cloud.firestore {
         && request.resource.data.pa is timestamp
         && request.resource.data.at == request.time;
     }
-    // 사이트 공지 한 줄(site/notice: t 문구, u 누르면 갈 주소): 누구나 읽고 편집장만 씀.
+    // 사이트 공지 한 줄(site/notice: t 문구, u 누르면 갈 주소): 누구나 읽고 편집장·부편집장이 씀.
     match /site/{id} {
       allow get: if true;
       allow list: if false;
-      allow delete: if isAdmin();
-      allow create, update: if isAdmin() && id == 'notice'
+      allow delete: if isDeputy();
+      allow create, update: if isDeputy() && id == 'notice'
         && request.resource.data.keys().hasOnly(['t', 'u', 'at'])
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
         && request.resource.data.u is string && request.resource.data.u.size() <= 200
         && request.resource.data.at == request.time;
+    }
+    // 글의 판 기록(저장할 때마다 그때의 글을 한 벌씩): 쓴 사람과 편집원 이상이 봄. 고칠 수 없음.
+    match /posts/{pid}/revs/{rid} {
+      allow get, list: if signedIn() && (isEditor() || get(doc('posts', pid)).data.uid == request.auth.uid);
+      allow create: if isWriter()
+        && request.resource.data.keys().hasOnly(['t', 'b', 'w', 'k', 'st', 'by', 'uid', 'who', 'at'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 80
+        && request.resource.data.b is string && request.resource.data.b.size() <= 40000
+        && request.resource.data.uid == request.auth.uid && request.resource.data.who == request.auth.token.email
+        && request.resource.data.at == request.time
+        && (isEditor() || getAfter(doc('posts', pid)).data.uid == request.auth.uid);
+      allow delete: if isEditor() || (exists(doc('posts', pid)) && get(doc('posts', pid)).data.uid == request.auth.uid);
+      allow update: if false;
+    }
+    // 검토 의견(글마다 쓴 사람과 편집부가 주고받는 말): 쓴 사람과 편집원 이상이 보고 씀. 자기 말은 지울 수 있음.
+    match /posts/{pid}/talk/{tid} {
+      allow get, list: if signedIn() && (isEditor() || get(doc('posts', pid)).data.uid == request.auth.uid);
+      allow create: if signedIn() && (isEditor() || (isWriter() && get(doc('posts', pid)).data.uid == request.auth.uid))
+        && request.resource.data.keys().hasOnly(['t', 'uid', 'who', 'at'])
+        && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 600
+        && request.resource.data.uid == request.auth.uid && request.resource.data.who == request.auth.token.email
+        && request.resource.data.at == request.time;
+      allow delete: if isEditor() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if false;
+    }
+    // 회원 정지(문서 이름 = 계정 번호): 편집원 이상이 댓글·투고를 막음. 역할이 있는 계정은 정지할 수 없음.
+    // why 까닭, until 끝나는 때, who 그 계정의 아이디(목록에 보이려고), by 정한 계정.
+    match /bans/{uid} {
+      allow get: if me(uid) || isEditor();
+      allow list, delete: if isEditor();
+      allow create, update: if isEditor() && !me(uid) && !staff(uid)
+        && request.resource.data.keys().hasOnly(['why', 'until', 'who', 'by', 'at'])
+        && request.resource.data.why is string && request.resource.data.why.size() <= 200
+        && request.resource.data.who is string && request.resource.data.who.size() <= 120
+        && request.resource.data.until is timestamp && request.resource.data.until > request.time
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+    }
+    // 활동 기록(누가 무엇을 했는지: 제출·반려·발행·내림·삭제·역할·정지·공지·코드·투표·답장): 편집장·부편집장이 봄. 고칠 수 없음.
+    match /logs/{id} {
+      allow get, list: if isDeputy();
+      allow delete: if isAdmin();
+      allow update: if false;
+      allow create: if isWriter()
+        && request.resource.data.keys().hasOnly(['a', 't', 'n', 'by', 'who', 'at'])
+        && request.resource.data.a in ['submit', 'return', 'publish', 'unpublish', 'delete', 'role', 'ban', 'unban', 'notice', 'code', 'poll', 'reply']
+        && request.resource.data.t is string && request.resource.data.t.size() <= 64
+        && request.resource.data.n is string && request.resource.data.n.size() <= 120
+        && request.resource.data.by == request.auth.uid && request.resource.data.who == request.auth.token.email
+        && request.resource.data.at == request.time;
+    }
+    // 밑줄·메모(계정마다 한 문서, h = 밑줄 목록을 적은 글자): 본인만.
+    match /notes/{uid} {
+      allow get, delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['h', 'at'])
+        && request.resource.data.h is string && request.resource.data.h.size() <= 300000
+        && request.resource.data.at == request.time;
+    }
+    // 독자 투표: polls(q 질문, o 보기 목록, n 보기별 표 수(a~f), open 받는 중). 편집장·부편집장이 만들고 열고 닫음.
+    // 표를 던지는 사람은 같은 커밋에서 votes/{투표 번호_계정 번호}를 만들고 그 보기의 표 수를 1만 올림(한 사람 한 표).
+    function goodPoll(d) {
+      return d.keys().hasOnly(['q', 'o', 'n', 'open', 'by', 'at', 'up'])
+        && d.q is string && d.q.size() >= 2 && d.q.size() <= 120
+        && d.o is list && d.o.size() >= 2 && d.o.size() <= 6
+        && d.n is map && d.open is bool;
+    }
+    function voteBump(pid) {
+      let nk = request.resource.data.n.diff(resource.data.n).affectedKeys();
+      let k = nk.toList()[0];
+      let vid = pid + '_' + request.auth.uid;
+      return resource.data.open == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+        && nk.size() == 1
+        && request.resource.data.n[k] == resource.data.n.get(k, 0) + 1
+        && !exists(doc('votes', vid)) && existsAfter(doc('votes', vid))
+        && getAfter(doc('votes', vid)).data.o == k;
+    }
+    match /polls/{pid} {
+      allow get, list: if true;
+      allow delete: if isDeputy();
+      allow create: if isDeputy() && pid.matches('^[a-z0-9]{2,24}$') && goodPoll(request.resource.data)
+        && request.resource.data.n.size() == 0 && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time && request.resource.data.up == request.time;
+      allow update: if (isDeputy() && goodPoll(request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open', 'up'])
+            && request.resource.data.up == request.time)
+        || (signedIn() && voteBump(pid));
+    }
+    match /votes/{vid} {
+      allow get: if signedIn() && vid.split('_').size() == 2 && vid.split('_')[1] == request.auth.uid;
+      allow list, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['p', 'o', 'at'])
+        && vid == request.resource.data.p + '_' + request.auth.uid
+        && request.resource.data.o in ['a', 'b', 'c', 'd', 'e', 'f'][0:get(doc('polls', request.resource.data.p)).data.o.size()]
+        && get(doc('polls', request.resource.data.p)).data.open == true
+        && getAfter(doc('polls', request.resource.data.p)).data.n[request.resource.data.o]
+             == get(doc('polls', request.resource.data.p)).data.n.get(request.resource.data.o, 0) + 1
+        && request.resource.data.at == request.time;
+    }
+    // 독자 투고함: 회원이 편집부에 보내는 글(투고·의견·제보·질문). 보낸 사람과 편집원 이상이 봄. 편집부가 상태를 바꾸고 답장함.
+    // st: new 새 글 | seen 읽음 | done 처리함. re 답장, rb 답한 계정, ra 답한 때.
+    match /inbox/{id} {
+      allow get, list: if isEditor() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && !banned() && id.matches('^[a-z0-9]{8,32}$')
+        && request.resource.data.keys().hasOnly(['k', 't', 'b', 'uid', 'who', 'st', 'at'])
+        && request.resource.data.k in ['투고', '의견', '제보', '질문']
+        && request.resource.data.t is string && request.resource.data.t.size() >= 1 && request.resource.data.t.size() <= 80
+        && request.resource.data.b is string && request.resource.data.b.size() >= 1 && request.resource.data.b.size() <= 6000
+        && request.resource.data.uid == request.auth.uid && request.resource.data.who == request.auth.token.email
+        && request.resource.data.st == 'new' && request.resource.data.at == request.time;
+      allow update: if isEditor()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 're', 'rb', 'ra'])
+        && request.resource.data.st in ['new', 'seen', 'done']
+        && request.resource.data.get('re', '') is string && request.resource.data.get('re', '').size() <= 2000
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['re'])
+            || (request.resource.data.rb == request.auth.uid && request.resource.data.ra == request.time));
+      allow delete: if isEditor() || (signedIn() && resource.data.uid == request.auth.uid);
     }
     match /{document=**} {
       allow read, write: if false;
