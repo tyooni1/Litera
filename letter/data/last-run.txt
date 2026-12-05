@@ -1,54 +1,55 @@
-letter for the week of 2026-11-30 | made on 2026-12-02
+letter for the week of 2026-12-07 | made on 2026-12-06
 source 문화체육관광부 30 items
 source 과학기술정보통신부 50 items
 source 서울특별시 10 items
-candidates 42 of 90 | model: gemma3:4b
-  release 0&pSeq=22872: licence type 0, 341 paragraphs, 668 letters
-  release eqNo=3188014: licence type 1, 25 paragraphs, 1502 letters
+candidates 33 of 90 | model: gemma3:4b
+  release 0&pSeq=22883: licence type 0, 25 paragraphs, 800 letters
+  no .hwpx on the page: eqNo=3188033
+  no .hwpx on the page: eqNo=3188040
+  release 0&pSeq=22889: licence type 1, 30 paragraphs, 1267 letters
   release 0&pSeq=22876: licence type 1, 62 paragraphs, 936 letters
+  release 0&pSeq=22872: licence type 0, 341 paragraphs, 668 letters
+  release 0&pSeq=22885: licence type 0, 45 paragraphs, 1340 letters
+  no .hwpx on the page: eqNo=3188050
   release 0&pSeq=22875: licence type 1, 98 paragraphs, 1588 letters
-  release eqNo=3188028: licence type 1, 159 paragraphs, 643 letters
-  release 0&pSeq=22869: licence type 1, 566 paragraphs, 1087 letters
-  release 0&pSeq=22877: licence type 1, 42 paragraphs, 1369 letters
-  release 0&pSeq=22870: licence type 0, 30 paragraphs, 909 letters
-  release eqNo=3188026: licence type 1, 88 paragraphs, 2400 letters
-  release 0&pSeq=22871: licence type 1, 326 paragraphs, 428 letters
-   61  주제 18 독자 0 시의 17 규모 0 관심도 18 구체성 8 | 문화체육관광부 | ‘레디(Ready), 셋(Set), 스크롤(Scroll)!’ 웹툰 속 세상이 현
-   55  주제 25 독자 3 시의 1 규모 0 관심도 16 구체성 10 | 문화체육관광부 | 도서관정책 현안과 발전 방향 논의에 중앙과 지방이 머리 맞댄다
-   51  주제 22 독자 15 시의 0 규모 0 관심도 8 구체성 6 | 과학기술정보통신부 | 국립과천과학관 이동형 과학 체험 전시물, 페루 학교로 간다
-   49  주제 16 독자 0 시의 5 규모 0 관심도 20 구체성 8 | 문화체육관광부 | 2027년 열두 달, 민화 속 호랑이가 떠난 한국 여행으로 채운다
-   45  주제 10 독자 7 시의 7 규모 3 관심도 8 구체성 10 | 과학기술정보통신부 | 인공지능 시대, 단순한 지식 전달을 넘어 혁신으로··· 미래 과학자를 길러내는 
-   43  주제 19 독자 3 시의 0 규모 4 관심도 7 구체성 10 | 문화체육관광부 | ‘찾아가는 밀라노 도서전’ 온라인 화상상담회로 유럽 출판시장 겨냥
-   41  주제 6 독자 7 시의 7 규모 0 관심도 11 구체성 10 | 문화체육관광부 | 지역관광 이끈 관광두레 주민과 청년, 올 한 해 성과 나눈다
-   38  주제 10 독자 0 시의 11 규모 3 관심도 8 구체성 6 | 과학기술정보통신부 | 공공기관 39곳, 내년 자체 연구개발에 1조 8,899억 원 투자 권고
-   30  주제 16 독자 3 시의 3 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 2026 인공지능·소프트웨어 인재 축제 개최
-   27  주제 10 독자 5 시의 4 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능 시대, 우리 사회가 마주한 쟁점을 논하는｢인공지능 사회정책포럼｣ 공개 
-kept the picture this week already has
-paper 한겨레 문화 23 of 30
+  no .hwpx on the page: eqNo=3188028
+   48  주제 12 독자 0 시의 10 규모 0 관심도 18 구체성 8 | 문화체육관광부 | ‘레디(Ready), 셋(Set), 스크롤(Scroll)!’ 웹툰 속 세상이 현
+   46  주제 13 독자 3 시의 0 규모 0 관심도 20 구체성 10 | 문화체육관광부 | 도서관정책 현안과 발전 방향 논의에 중앙과 지방이 머리 맞댄다
+   45  주제 25 독자 0 시의 3 규모 0 관심도 9 구체성 8 | 문화체육관광부 | ‘한지’, 유네스코 인류무형문화유산 등재
+   42  주제 16 독자 0 시의 5 규모 4 관심도 7 구체성 10 | 문화체육관광부 | 대한민국 민관이 함께 세계 인공지능 저작권 논의 선도
+   40  주제 16 독자 0 시의 0 규모 0 관심도 16 구체성 8 | 문화체육관광부 | 2027년 열두 달, 민화 속 호랑이가 떠난 한국 여행으로 채운다
+   39  주제 16 독자 8 시의 7 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | “공개 소프트웨어로 여는, 행동하는 인공지능” 「2026 공개 소프트웨어 축제」
+   38  주제 23 독자 0 시의 7 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 국립과천과학관, 온 국민을 위한 겨울 추천 도서 10선 선정
+   34  주제 10 독자 7 시의 9 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 초·중등학교에서 대학까지, 과기정통부·교육부가 인공지능 인재양성을 뒷받침합니다
+   33  주제 10 독자 7 시의 5 규모 3 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능 시대, 단순한 지식 전달을 넘어 혁신으로··· 미래 과학자를 길러내는 
+   32  주제 10 독자 5 시의 9 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 한계도전 연구개발, 내년도 신규 혁신·도전적 연구 추진을 위한 연구주제 공개
+paper 한겨레 문화 26 of 30
 paper 한겨레 과학 24 of 30
-paper 경향신문 문화 32 of 50
+paper 경향신문 문화 35 of 50
 paper 동아일보 도서 20 of 50
-paper 동아일보 문화 36 of 50
-paper 동아일보 과학 38 of 50
-paper 조선일보 문화 80 of 100
+paper 동아일보 문화 30 of 50
+paper 동아일보 과학 39 of 50
+paper 조선일보 문화 76 of 100
 paper 연합뉴스 문화 96 of 120
-paper 뉴시스 문화 40 of 46
-paper 서울신문 문화 25 of 29
-paper 세계일보 문화 17 of 20
-paper 매일경제 문화 30 of 50
-paper 한국경제 라이프 38 of 50
-paper 경향신문 과학 13 of 50
-paper 매일경제 IT·과학 43 of 50
-paper 한국경제 IT 39 of 50
-headlines 594 from 10 papers | topics two or more wrote of: 25
-   78  보도 35 지속 5 주제 23 독자 0 시의 15 | 6곳 | 이창동 감독의 ‘가능한 사랑’이 미국 고담어워즈에서 각본상을 수상했습니다.
-  line not used: ‘프로젝트 헤일메리’ 예스24 연간 종합 베스트셀러 1 | words no one headline has: 위를 | ‘프로젝트 헤일메리’가 예스24 연간 베스트셀러 1위를 차지했습니다.
-   69  보도 28 지속 5 주제 21 독자 0 시의 15 | 4곳 | 프로젝트 · 헤일메리 · 예스24 · 베스트셀러 · 1위
-   57  보도 14 지속 5 주제 21 독자 8 시의 9 | 2곳 | 부산국제아동도서전에서 20개국 174개 출판사가 참여합니다.
-  line not used: 정세랑 소설가·금기숙 관장 등 ‘서울시 문화상’ 선정 | no clear subject | 소설가 정세랑 등에 서울시 문화상 수여하여 역량 발휘를 지원합니다.
-   55  보도 14 지속 5 주제 23 독자 0 시의 13 | 2곳 | 정세랑 · 소설 · 서울시 · 문화상
-   54  보도 14 지속 10 주제 21 독자 0 시의 9 | 2곳 | 배수아, 안태운 작가가 제72회 현대문학상을 수상했습니다.
-  line not used: 올해의 여성영화인상에 '가능한 사랑' 전도연 | a day counted from the article's own | ‘가능한 사랑’ 전도연이 올해의 여성영화인상으로 선정되었습니다.
-   53  보도 14 지속 5 주제 19 독자 0 시의 15 | 2곳 | 올해 · 여성영화인상 · 가능한 · 사랑 · 전도연
-   52  보도 14 지속 0 주제 20 독자 5 시의 13 | 2곳 | 문화유산 연구 분야 세계 최대 학술대회는 2030년 서울에서 열립니다.
-papers news 7, book True, news 6 (by the model 6), more 4, dates 3, figure True, picture True, pieces 2
+paper 뉴시스 문화 17 of 18
+paper 서울신문 문화 21 of 30
+paper 세계일보 문화 20 of 20
+paper 매일경제 문화 37 of 50
+paper 한국경제 라이프 34 of 50
+paper 경향신문 과학 20 of 50
+paper 매일경제 IT·과학 37 of 50
+paper 한국경제 IT 42 of 50
+headlines 574 from 10 papers | topics two or more wrote of: 13
+   60  보도 21 지속 5 주제 19 독자 0 시의 15 | 3곳 | 머니그라피의 민희진 출연 방송이 사업적 관계를 고려하여 통째로 폐지되었습니다.
+  line not used: 소설가·시인 50인이 뽑은 올해의 소설·시는? | words no one headline has: 시가 투표에서 위를 | 편혜영, 이원의 소설과 시가 소설가와 시인들의 투표에서 1위를 차지했습니다.
+   60  보도 28 지속 0 주제 21 독자 0 시의 11 | 4곳 | 소설 · 시인 · 뽑은 · 올해 · 1위
+   57  보도 14 지속 5 주제 23 독자 0 시의 15 | 2곳 | 홍이현숙 작가·윤원화 비평가가 월간미술대상 수상합니다.
+  line not used: 노벨문학상 앤 카슨 ‘어긋남의 미학’···이어지지 않지 | not a sentence | 앤 카슨의 글쓰기는 끊임없이 어긋나지만, 이어진다.
+   55  보도 14 지속 5 주제 23 독자 0 시의 13 | 2곳 | 노벨문학상 · 카슨
+  line not used: ‘가능한 사랑’ 오스카 레이스 또 청신호···전도연,  | length 78 | 오스카 레이스가 ‘가능한 사랑’으로 또 청신호를 보냅니다. 전도연 배우는 아시아 배우 최초로 ‘미 뉴욕비평가협회 여우주연상’을 수상했습니다.
+   49  보도 14 지속 5 주제 21 독자 0 시의 9 | 2곳 | 가능한 · 사랑
+  line not used: 힙합과 만난 브로드웨이 뮤지컬 '해밀턴'…"미국 역사  | words no one headline has: 모르는 관객에게도 즐길 | 브로드웨이 뮤지컬 ‘해밀턴’은 미국 역사를 모르는 관객에게도 즐길 수 있습니다.
+   48  보도 14 지속 5 주제 16 독자 0 시의 13 | 2곳 | 브로드웨 · 뮤지컬 · 해밀턴
+  line not used: ‘백번의 손길’로 완성한 천년의 종이... 한지, 인류 | no clear subject | 한지, 인류무형유산으로 등재되었습니다.
+   46  보도 14 지속 5 주제 18 독자 0 시의 9 | 2곳 | 한지 · 인류무형유산 · 24번째 · 등재
+papers news 7, book True, news 6 (by the model 5), more 4, dates 3, figure True, picture True, pieces 2
