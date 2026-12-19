@@ -1,58 +1,57 @@
-letter for the week of 2026-12-14 | made on 2026-12-13
+letter for the week of 2026-12-21 | made on 2026-12-20
 source 문화체육관광부 30 items
 source 과학기술정보통신부 50 items
 source 서울특별시 10 items
-candidates 43 of 90 | model: gemma3:4b
-  release 0&pSeq=22895: licence type 1, 336 paragraphs, 1436 letters
-  release 0&pSeq=22893: licence type 1, 173 paragraphs, 1224 letters
-  no .hwpx on the page: eqNo=3188085
-  page failed: 0&pSeq=22897 RemoteDisconnected('Remote end closed connection without response')
-  release 0&pSeq=22894: licence type 0, 352 paragraphs, 2400 letters
-  release 0&pSeq=22900: licence type 1, 30 paragraphs, 1135 letters
-  no .hwpx on the page: eqNo=3188084
-  no .hwpx on the page: eqNo=3188083
-  no .hwpx on the page: eqNo=3188075
-  release 0&pSeq=22898: licence type 0, 26 paragraphs, 990 letters
-   53  주제 18 독자 0 시의 3 규모 7 관심도 15 구체성 10 | 문화체육관광부 | 2026년 ‘케이-콘텐츠’ 세계 확산 주역 23명, 우수 콘텐츠 15개 작품 선
-   53  주제 18 독자 5 시의 0 규모 4 관심도 16 구체성 10 | 문화체육관광부 | 한국과 세계가 함께 만드는 문화예술, ‘코리아라운드 컬처’ 2027년도 공모 시
-   40  주제 16 독자 8 시의 8 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 2026년, 500만이 참여한 ｢전 국민 인공지능 경진대회｣ ｢전 국민 인공지능
-   40  주제 6 독자 0 시의 0 규모 4 관심도 20 구체성 10 | 문화체육관광부 | ‘세계의 시선이 대한민국으로, 여행의 발길이 지역으로’, 2028년 방한객 3천
-   38  주제 18 독자 0 시의 7 규모 0 관심도 13 구체성 0 | 문화체육관광부 | 매주 수요일 ‘문화요일’, 문화가 국민의 일상이 되다
-   37  주제 6 독자 0 시의 5 규모 0 관심도 18 구체성 8 | 문화체육관광부 | ‘인제 하추리산촌마을’과 ‘상주 함창명주마을’, 2026년 유엔관광기구 ‘최우수
-   33  주제 10 독자 0 시의 8 규모 7 관심도 8 구체성 0 | 과학기술정보통신부 | 2026년 제23회 국제중등과학올림피아드 한국대표단 6명 전원 금메달 획득
-   31  주제 10 독자 5 시의 8 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능으로 과학문제 풀고 연구동료 만든다… 「AI Co-Scientist Ch
-   30  주제 10 독자 0 시의 8 규모 4 관심도 8 구체성 0 | 과학기술정보통신부 | 지역에서 시작한 인공지능·디지털 혁신, 전국으로 확산한다
-   29  주제 10 독자 0 시의 8 규모 3 관심도 8 구체성 0 | 과학기술정보통신부 | “7대 미래 전략기술 사업의 돌파구가 될 극한 소재” 『극한 소재 실증연구 시설
-  summary not used for: ‘세계의 시선이 대한민국으로, 여행의 발길이 지역으로’ | only 60% of its words are the release's
-paper 한겨레 문화 24 of 30
-paper 한겨레 과학 25 of 30
-paper 경향신문 문화 39 of 50
-paper 동아일보 도서 23 of 50
-paper 동아일보 문화 28 of 50
-paper 동아일보 과학 33 of 50
-paper 조선일보 문화 70 of 100
-paper 연합뉴스 문화 96 of 120
-paper 뉴시스 문화 18 of 20
-paper 서울신문 문화 21 of 28
-paper 세계일보 문화 18 of 20
-paper 매일경제 문화 32 of 50
-paper 한국경제 라이프 31 of 50
-paper 경향신문 과학 22 of 50
-paper 매일경제 IT·과학 36 of 50
-paper 한국경제 IT 43 of 50
-headlines 559 from 10 papers | topics two or more wrote of: 19
-  line not used: ‘어벤져스’+‘듄3’ 사전예매 합산 120만 장…‘듄스 | words no one headline has: 장을 최다 판매량을 | ‘어벤져스: 둠스데이’ 사전 예매 100만 장을 돌파하여 올해 최다 판매량을 기록합니다.
-   60  보도 35 지속 10 주제 0 독자 0 시의 15 | 6곳 | 어벤져스 · 사전 · 예매 · 둠스데 · 100
-  line not used: ‘가능한 사랑’, BBC ‘올해 최고의 영화 26편’  | a day counted from the article's own | 영화 ‘가능한 사랑’이 BBC ‘올해 최고의 영화 26편’에 선정되었습니다.
-   60  보도 21 지속 5 주제 19 독자 0 시의 15 | 3곳 | 가능한 · 사랑 · BBC · 올해 · 최고
-  line not used: “출판의 의무와 신뢰 심각하게 훼손”…출판인회의, 글항 | words no one headline has: AI 업계 | 글항아리 AI 번역 사태로 출판 업계 신뢰가 심각하게 훼손되었습니다.
-   55  보도 21 지속 0 주제 23 독자 0 시의 11 | 3곳 | 출판 · 신뢰 · 심각하게 · 훼손 · 글항아리
-  line not used: ‘재사용 발사체’ 뜨고 내리는 제2우주센터, 고흥에 들 | not a sentence | 재사용 발사체 발판 마련을 위해 고흥에 제2우주센터가 들어선다.
-   50  보도 14 지속 5 주제 16 독자 0 시의 15 | 2곳 | 재사용 · 제2우주센터 · 고흥 · 들어선다
-  line not used: 2026년 12월 11일 | words no one headline has: 선사합니다 | 2026년, ‘지구넘이’가 최고의 우주 탐사 순간을 선사합니다.
-   50  보도 14 지속 5 주제 16 독자 0 시의 15 | 2곳 | 2026년
-  line not used: AI로 번역해놓고....숨기려 가짜 번역자 이름 넣은  | a word or mark the letter does not use | AI로 번역해놓고 가짜 번역자 이름을 사용한 출판사 ‘글항아리’가 논란을 일으켰습니다.
-   50  보도 21 지속 0 주제 23 독자 0 시의 6 | 3곳 | AI · 가짜 · 번역자 · 글항아리 · 출판사
-  line not used: 구겐하임 아부다비 문 열어…루브르까지 집결, 현대미술  | length 53 | 구겐하임 아부다비가 문을 열었습니다. 루브르까지 집결하여 현대미술의 새 거점이 될지 주목됩니다.
-   48  보도 14 지속 0 주제 23 독자 0 시의 11 | 2곳 | 구겐하임 · 아부다비
-papers news 7, book True, news 6 (by the model 3), more 4, dates 1, figure True, picture True, pieces 2
+candidates 46 of 90 | model: gemma3:4b
+  release 0&pSeq=22909: licence type 1, 89 paragraphs, 1771 letters
+  release 0&pSeq=22915: licence type 0, 38 paragraphs, 1181 letters
+  release 0&pSeq=22913: licence type 1, 260 paragraphs, 1412 letters
+  release 0&pSeq=22910: licence type 0, 325 paragraphs, 754 letters
+  no .hwpx on the page: eqNo=3188122
+  release 0&pSeq=22908: licence type 1, 274 paragraphs, 1608 letters
+  no .hwpx on the page: eqNo=3188121
+  release 0&pSeq=22905: licence type 1, 132 paragraphs, 2400 letters
+  release 0&pSeq=22911: licence type 1, 223 paragraphs, 2400 letters
+  no .hwpx on the page: eqNo=3188099
+   57  주제 18 독자 0 시의 14 규모 0 관심도 17 구체성 8 | 문화체육관광부 | ‘2026 공예트렌드페어’, ‘수집의 감각’ 일깨우다
+   56  주제 16 독자 7 시의 3 규모 7 관심도 15 구체성 8 | 문화체육관광부 | 청년 728명이 전 세계에 꽃피운 ‘케이-컬처’ 결실 나눈다
+   48  주제 18 독자 0 시의 4 규모 0 관심도 20 구체성 6 | 문화체육관광부 | 예술경영지원센터와 국립문화공간재단 통합 절차 완료
+   44  주제 18 독자 0 시의 3 규모 3 관심도 12 구체성 8 | 문화체육관광부 | 2026년도 문화체육관광형 예비사회적기업 28개 신규 지정
+   41  주제 18 독자 0 시의 7 규모 0 관심도 8 구체성 8 | 문화체육관광부 | 어려운 외래 용어 ‘소득 크레바스’, 쉬운 우리말 ‘소득 공백기’로 쓰세요
+   35  주제 10 독자 5 시의 9 규모 3 관심도 8 구체성 0 | 과학기술정보통신부 | 「모두의 AI」, 국민적 관심과 참여 속에 첫걸음
+   32  주제 10 독자 5 시의 9 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능 학습을 통해 지자체의 재난‧안전 역량을 높이고, 도시정비사업 등 주민총
+   29  주제 16 독자 0 시의 5 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 대한민국 과학기술 유공자 6인 신규 지정 - 기초과학, 의학, 원자력, 정보통신
+   27  주제 10 독자 0 시의 9 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능 기본법 제도개선 방안 공청회 개최
+   27  주제 10 독자 0 시의 9 규모 0 관심도 8 구체성 0 | 과학기술정보통신부 | 인공지능으로 국민의 일상을 편리하게, 「공공 인공지능 전환·인공지능 민생 10대
+paper 한겨레 문화 28 of 30
+paper 한겨레 과학 26 of 30
+paper 경향신문 문화 40 of 50
+paper 동아일보 도서 21 of 50
+paper 동아일보 문화 31 of 50
+paper 동아일보 과학 36 of 50
+paper 조선일보 문화 75 of 100
+paper 연합뉴스 문화 101 of 120
+paper 뉴시스 문화 19 of 21
+paper 서울신문 문화 22 of 27
+paper 세계일보 문화 19 of 20
+paper 매일경제 문화 38 of 50
+paper 한국경제 라이프 34 of 50
+paper 경향신문 과학 14 of 50
+paper 매일경제 IT·과학 34 of 50
+paper 한국경제 IT 44 of 50
+headlines 582 from 10 papers | topics two or more wrote of: 23
+  line not used: 2026년 12월 18일 | words no one headline has: 주목받고 | 미식으로 떠보내는 2026년, 오크우드 프리미어 인천이 주목받고 있습니다.
+   70  보도 35 지속 10 주제 10 독자 0 시의 15 | 5곳 | 2026년
+  line not used: 8년 만에 돌아온 국립국악원 송년공연…정조의 화성 행차 | not a sentence | 8년 만에 돌아온 국립국악원 송년공연에서 정조의 화성 행차를 재현한다.
+   58  보도 14 지속 5 주제 21 독자 5 시의 13 | 2곳 | 국립국악원 · 송년공연
+  line not used: 아무리 로다주(RDJ)여도 억지스럽네, 후속편 빌드업하 | words no one headline has: 관객 명을 돌파했습니다 | ‘어벤져스: 둠스데이’, 누적 관객 147만 명을 돌파했습니다.
+   55  보도 21 지속 5 주제 16 독자 0 시의 13 | 3곳 | 어벤져스 · 둠스데
+  line not used: 강유정 "청년예술인 꿈 펼칠 수 있도록 현장 목소리 듣 | not a sentence | 강유정 문화체육관광부 장관이 청년예술인들의 꿈을 응원하며 현장 목소리를 듣겠다고 발표했다.
+   53  보도 14 지속 0 주제 19 독자 7 시의 13 | 2곳 | 강유정 · 청년예술인 · 펼칠 · 있도록 · 현장
+  line not used: K팝 해외 사용료 역대 최대인데…한국 저작권료 징수는  | words no one headline has: 연속 위를 기록하며 차이점을 | 한국 저작권료는 해외 사용료에서 2년 연속 세계 11위를 기록하며, 일본과 3.5배 차이점을 보이고 있습니다.
+   51  보도 14 지속 5 주제 19 독자 0 시의 13 | 2곳 | 저작권료 · 세계 · 11위
+  line not used: 국립국악관현악단 '2027 신년 음악회' 내달 무대로 | words no one headline has: 새해를 맞아 기념하는 연주합니다 | 국립국악관현악단이 새해를 맞아 '붉은 양의 해'를 기념하는 장단을 연주합니다.
+   51  보도 14 지속 5 주제 19 독자 0 시의 13 | 2곳 | 국립국악관현악단
+  line not used: 철거 위기 넘긴 국내 첫 연구용 원자로 건물… 보존 방 | words no one headline has: 벗어나 모색합니다 | 국내 최초 연구용 원자로 건물 철거 위기에서 벗어나 보존 방안을 모색합니다.
+   50  보도 14 지속 5 주제 16 독자 0 시의 15 | 2곳 | 철거 · 위기 · 국내 · 연구용 · 원자
+papers news 7, book True, news 6 (by the model 5), more 4, dates 2, figure True, picture True, pieces 2
